@@ -263,7 +263,7 @@ async function handleProfilePic(_0x545aeb, _0x39d8a0) {
 }
 const extraCommands = require("./lib/esteamsCommands")({ api, bold, sendBrandedReply, requireArg, requireQuotedImage, channelInfo });
 extraCommands.addToMenu(MENU_SECTIONS);
-const RESERVED_VIEW_ONCE_COMMANDS = new Set(["menu", "start", "sticker", "shazam", "wasted", "triggered", "pp", "public", "restart", "vv", "vo", "viewonce", "rvo", "setvvcmd", "setvv", "vvcommand"]);
+const RESERVED_VIEW_ONCE_COMMANDS = new Set(["menu", "start", "sticker", "shazam", "wasted", "triggered", "pp", "public", "restart", "vv", "vo", "viewonce", "rvo", "setvvcmd", "setvv", "vvcommand", "genai", "stickerprem"]);
 function isReservedViewOnceCommand(name) {
   if (RESERVED_VIEW_ONCE_COMMANDS.has(name) || pasted.NAMES.includes(name) || Object.prototype.hasOwnProperty.call(extraCommands.handlers, name)) return true;
   return MENU_SECTIONS.some((section) => section.commands.some((entry) => entry.trim().split(/[\s<|(]/, 1)[0].toLowerCase() === name));
@@ -432,6 +432,10 @@ module.exports = async (sock, m) => {
       if (!isOwner) throw new Error("Only the bot account owner can use this command.");
     };
     if (await pasted.handle(command, { sock, m, isOwner, requireOwner, requireGroupAdmin })) return;
+    if (await require("./lib/experimental").handle(command, { sock, m, requireOwner })) {
+      await react(sock, m, "\u2705");
+      return;
+    }
 
     if (await handleOwnerMediaCommand(sock, m, command)) {
       await react(sock, m, "\u2705");

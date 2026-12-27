@@ -8,3 +8,9 @@ No new dependencies, lockfile changes or migrations. Commit, then redeploy each 
   It applies to every server redeployed while set, and existing links keep their old identity until re-paired.
 - Incognito stops this device's receipts only. The phone's own receipts cannot be suppressed by the bot.
 - Tests: `npm test` (mocked).
+
+## Experimental features (not yet verified on real WhatsApp)
+GenAI replies: send `.genai test`, look from ANOTHER phone, then `.genai use <letter>` and `.genai on`. `.genai off` reverts.
+A send that WhatsApp accepts but does not draw cannot be detected, so the fallback only covers send errors.
+Premium sticker: the built-in link expired on 23 Oct 2026. Reply to a premium sticker with `.stickerprem set` once, then
+reply to any message with `.stickerprem react`.

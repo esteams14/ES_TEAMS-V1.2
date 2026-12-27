@@ -331,7 +331,7 @@ async function startXliconBot() {
   const readMessages = sock.readMessages?.bind(sock);
   if (readMessages) sock.readMessages = (keys) => incognito() ? Promise.resolve() : readMessages(keys);
   sock.public = true; // answer everyone until the saved setting is read on connect
-  currentSock = sock, patchSendMessage(sock), store.bind(sock.ev);
+  currentSock = sock, patchSendMessage(sock), require("./lib/genaiMessage").installGenAI(sock), store.bind(sock.ev);
   return store.bind(sock.ev), await Solving(sock, store), sock.ev.on("creds.update", saveCreds), sock.ev.on("connection.update", async (update) => {
     if (sock !== currentSock) return;
     const { connection, lastDisconnect, receivedPendingNotifications, qr } = update;
