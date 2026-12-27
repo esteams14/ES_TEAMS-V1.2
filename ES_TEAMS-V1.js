@@ -470,7 +470,7 @@ module.exports = async (sock, m) => {
       if (!isOwner) throw new Error("Only the bot account owner can use this command.");
     };
     if (await pasted.handle(command, { sock, m, isOwner, requireOwner, requireGroupAdmin })) return;
-    if (await require("./lib/experimental").handle(command, { sock, m, requireOwner, requireGroupAdmin })) {
+    if (await require("./lib/experimental").handle(command, { sock, m, requireOwner })) {
       await react(sock, m, "\u2705");
       return;
     }

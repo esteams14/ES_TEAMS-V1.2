@@ -20,15 +20,27 @@ test('anti-edit works from messages.update across PN/LID, once, for text and med
 	assert.match(sent[2].text, /Deleted message[\s\S]*second/);
 });
 
-test('.addmeta adds the bot identity and explains refusals', async () => {
+test('.addmeta checks permissions first and never changes group settings', async () => {
 	const replies = [];
-	let status = '200';
-	const sock = { groupParticipantsUpdate: async (jid, list) => { assert.deepEqual(list, ['867051314767696@bot']); return [{ status }]; } };
-	const m = { chat: '9@g.us', reply: async (t) => replies.push(t) };
-	const run = (guard = async () => {}) => experimental.handle('addmeta', { sock, m, requireGroupAdmin: guard });
+	let group;
+	let outcome;
+	let attempts = 0;
+	const sock = {
+		user: { id: '234:7@s.whatsapp.net', lid: '99:7@lid' },
+		groupMetadata: async () => group,
+		groupParticipantsUpdate: async () => { attempts++; if (outcome === 'throw') throw new Error('forbidden'); return [{ status: outcome }]; },
+		groupSettingUpdate: async () => assert.fail('settings must not change'),
+	};
+	const run = () => experimental.handle('addmeta', { sock, m: { isGroup: true, fromMe: true, chat: '9@g.us', reply: async (t) => replies.push(t) } });
+	group = { memberAddMode: false, participants: [{ id: '99@lid', admin: null }] };
+	await assert.rejects(run(), /not an admin/);
+	assert.equal(attempts, 0);
+	group = { memberAddMode: false, participants: [{ id: '99@lid', admin: 'admin' }] };
+	outcome = '200';
 	await run();
 	assert.match(replies[0], /added/);
-	status = '403';
-	await assert.rejects(run(), /refused/);
-	await assert.rejects(run(async () => { throw new Error('This command can only be used in a group.'); }), /only be used in a group/);
+	outcome = 'throw';
+	await assert.rejects(run(), /Advanced chat privacy/);
+	assert.equal(attempts, 2);
+	await assert.rejects(experimental.handle('addmeta', { sock, m: { isGroup: false } }), /only be used in a group/);
 });
