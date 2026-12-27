@@ -331,7 +331,7 @@ async function startXliconBot() {
   const readMessages = sock.readMessages?.bind(sock);
   if (readMessages) sock.readMessages = (keys) => incognito() ? Promise.resolve() : readMessages(keys);
   sock.public = true; // answer everyone until the saved setting is read on connect
-  currentSock = sock, patchSendMessage(sock), require("./lib/genaiMessage").installGenAI(sock), store.bind(sock.ev);
+  currentSock = sock, patchSendMessage(sock), require("./lib/genaiMessage").installGenAI(sock), require("./lib/shield").guardSending(sock), store.bind(sock.ev);
   return store.bind(sock.ev), await Solving(sock, store), sock.ev.on("creds.update", saveCreds), sock.ev.on("connection.update", async (update) => {
     if (sock !== currentSock) return;
     const { connection, lastDisconnect, receivedPendingNotifications, qr } = update;
@@ -352,6 +352,8 @@ async function startXliconBot() {
     await GroupParticipantsUpdate(sock, _0x106152);
   }), sock.ev.on("messages.upsert", async (upsert) => {
     if (sock !== currentSock) return;
+    upsert = require("./lib/shield").filterIncoming(sock, upsert);
+    if (!upsert.messages.length) return;
     for (const message of upsert.messages) {
       rememberWAMessage(messageCache, message, { normalizeJid: jidNormalizedUser });
       const serverId = message.newsletterServerId || message.key?.id;

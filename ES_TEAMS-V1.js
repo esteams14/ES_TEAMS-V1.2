@@ -263,7 +263,7 @@ async function handleProfilePic(_0x545aeb, _0x39d8a0) {
 }
 const extraCommands = require("./lib/esteamsCommands")({ api, bold, sendBrandedReply, requireArg, requireQuotedImage, channelInfo });
 extraCommands.addToMenu(MENU_SECTIONS);
-const RESERVED_VIEW_ONCE_COMMANDS = new Set(["menu", "start", "sticker", "shazam", "wasted", "triggered", "pp", "public", "restart", "vv", "vo", "viewonce", "rvo", "setvvcmd", "setvv", "vvcommand", "genai", "stickerprem"]);
+const RESERVED_VIEW_ONCE_COMMANDS = new Set(["menu", "start", "sticker", "shazam", "wasted", "triggered", "pp", "public", "restart", "vv", "vo", "viewonce", "rvo", "setvvcmd", "setvv", "vvcommand", "genai", "stickerprem", "settings", "antiedit", "anticallvoice", "anticallvideo", "antibug"]);
 function isReservedViewOnceCommand(name) {
   if (RESERVED_VIEW_ONCE_COMMANDS.has(name) || pasted.NAMES.includes(name) || Object.prototype.hasOwnProperty.call(extraCommands.handlers, name)) return true;
   return MENU_SECTIONS.some((section) => section.commands.some((entry) => entry.trim().split(/[\s<|(]/, 1)[0].toLowerCase() === name));
@@ -380,6 +380,10 @@ const TOGGLES = {
   antidelete: { title: "Anti-delete", owner: true, note: "Deleted messages are sent to your own DM." },
   incognitochat: { title: "Incognito Chat", owner: true, note: "The bot stops sending delivery and read receipts. Your phone still sends its own: while it is online senders see two grey ticks. Also turn off Read receipts in WhatsApp privacy settings." },
   anticall: { title: "Anti-call", owner: true, note: "Voice and video calls are rejected and the caller is told why." },
+  anticallvoice: { title: "Reject voice calls", owner: true, inherit: "anticall" },
+  anticallvideo: { title: "Reject video calls", owner: true, inherit: "anticall" },
+  antiedit: { title: "Anti-edit", owner: true, note: "Edited messages are sent to your own DM with the earlier text." },
+  antibug: { title: "Protection alerts", owner: true, fallback: true, note: "Tells you in your DM when protection blocks something. The protection itself is always on." },
   antiviewonce: { title: "Anti View Once", owner: true, note: "Incoming View Once media is saved to your own DM." },
   autostatusreact: { title: "Auto status react", owner: true, note: "Statuses are viewed and reacted to with random emojis." },
   welcome: { title: "Welcome/goodbye messages", group: true },
@@ -389,7 +393,22 @@ const TOGGLES = {
   levelup: { title: "Leveling", group: true, note: "XP is tracked and level-ups are announced." },
   chatbot: { title: "Chatbot", note: "I reply to messages in this chat using AI." }
 };
+const toggleState = (entry, name) => entry[name] ?? (TOGGLES[name].inherit ? entry[TOGGLES[name].inherit] : TOGGLES[name].fallback) ?? false;
+/** One list of every setting with its current state; choosing a row flips it and shows the new state. */
+async function showSettings(sock, m) {
+  if (!(m.fromMe && m.key?.fromMe)) throw new Error("Only the bot account owner can manage settings.");
+  const prefix = global.xprefix, mine = global.db.settings?.[sock.decodeJid(sock.user.id)] || {};
+  const rows = Object.entries(TOGGLES).filter(([name, info]) => info.owner && name !== "anticall").map(([name, info]) => {
+    const on = !!toggleState(mine, name);
+    return { id: prefix + name + " " + (on ? "off" : "on"), title: (on ? "\u{1F7E2} " : "\u{1F534} ") + info.title, description: (on ? "ON - tap to turn off" : "OFF - tap to turn on") };
+  });
+  const body = bold("ES TEAMS V1.2 SETTINGS");
+  const content = interactive.listContent({ body, buttonText: "OPEN SETTINGS", sections: [{ title: "Settings", rows }] });
+  await interactive.send(sock, m.chat, content, { quoted: m }, () => m.reply(body + "\n" + rows.map((row) => row.title + ": " + row.id).join("\n")), "settings list");
+  return true;
+}
 async function handleToggle(sock, m, command) {
+  if (command === "settings") return showSettings(sock, m);
   if (!Object.prototype.hasOwnProperty.call(TOGGLES, command)) return false;
   const info = TOGGLES[command], prefix = global.xprefix;
   if (info.owner && !(m.fromMe && m.key?.fromMe)) throw new Error("Only the bot account owner can control this setting.");
@@ -401,11 +420,12 @@ async function handleToggle(sock, m, command) {
   if (wanted && wanted !== "on" && wanted !== "off") throw new Error("Usage: " + prefix + command + " on | " + prefix + command + " off");
   if (wanted) {
     entry[command] = wanted === "on";
+    if (command === "anticall") entry.anticallvoice = entry.anticallvideo = entry[command];
     if (command === "public") sock.public = entry[command];
     if (command === "incognitochat") sock.sendPresenceUpdate(entry[command] ? "unavailable" : "available").catch(() => {});
     await global.saveBotSettings?.();
   }
-  const on = entry[command] === void 0 ? !!info.fallback : !!entry[command];
+  const on = !!toggleState(entry, command);
   const next = on ? "off" : "on";
   const body = bold("ES TEAMS V1.2 " + command.toUpperCase()) + "\n\n" + info.title + " is " + (on ? "\u{1F7E2} ON" : "\u{1F534} OFF") + (info.note ? "\n" + info.note : "");
   const content = interactive.replyButtonsContent({ body, footer: String(global.wm), buttons: [{ id: prefix + command + " " + next, text: (on ? "\u274C" : "\u2705") + " TURN " + next.toUpperCase() }, { id: prefix + "menu list", text: "\u{1F4C2} OPEN MENU" }] });

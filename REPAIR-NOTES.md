@@ -14,3 +14,11 @@ GenAI replies: send `.genai test`, look from ANOTHER phone, then `.genai use <le
 A send that WhatsApp accepts but does not draw cannot be detected, so the fallback only covers send errors.
 Premium sticker: the built-in link expired on 23 Oct 2026. Reply to a premium sticker with `.stickerprem set` once, then
 reply to any message with `.stickerprem react`.
+
+## Settings and protections
+`.settings` lists every ON/OFF setting. New: antiedit, anticallvoice, anticallvideo, antibug (alerts only).
+Settings survive restarts only when MONGODB_URI / SESSION_MONGO_URI is set.
+Always on: unsafe-payload filter and send pacing (20 per chat and 60 total per minute, repeat and mass-send blocking).
+Commands that call relayMessage directly (some sticker features) are not paced. No tool can guarantee against a ban.
+Anti-delete/edit only recovers messages received since the bot last started (last 1000, held in memory).
+GenAI variants changed: run `.genai test` again (A-D). Default is B.
