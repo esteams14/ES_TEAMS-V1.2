@@ -11,6 +11,8 @@ COPY package.json package-lock.json ./
 RUN npm install --omit=dev --legacy-peer-deps --no-audit --no-fund
 
 COPY . .
+# Patch the library in the image, so it applies however the bot is started.
+RUN node -e "console.log(require('./lib/chatThemePatch').patchChatTheme())"
 
 EXPOSE 3000
 CMD ["npm", "start"]

@@ -58,7 +58,7 @@ const { GroupUpdate, GroupParticipantsUpdate, MessagesUpsert, Solving } = requir
 const { rememberWAMessage, getStoredWAMessage } = require("./lib/viewOnceMessageStore");
 const automation = require("./lib/automation"), botSettings = require("./lib/botSettings");
 global.saveBotSettings = () => botSettings.save();
-setInterval(() => botSettings.save(), 20e3).unref();
+setInterval(() => botSettings.save(), 20e3)?.unref?.();
 console.log(chalk.cyan(figlet.textSync("ES TEAMS", { font: "DOS Rebel", horizontalLayout: "default", vertivalLayout: "default", width: 60, whitespaceBreak: false }))), console.log(chalk.white.bold(chalk.gray.bold("\u{1F4C3}  Information :") + "\n\u2709\uFE0F  Script Name : ES TEAMS V1.2\n\u2709\uFE0F  Author : ES TEAMS\n\u2709\uFE0F  Gmail : examsolutionteam@gmail.com\n\u2709\uFE0F  Instagram : not available\n\n" + chalk.green.bold("Powered By ES TEAMS V1.2") + "\n"));
 const envFlag = (name, fallback) => {
   const value = process.env[name];
@@ -326,6 +326,10 @@ async function startXliconBot() {
     return _0x1440bf?.message || void 0;
   }, msgRetryCounterCache: retryCache, defaultQueryTimeoutMs: 60e3 });
   sock.__viewOnceMessageStore = messageCache;
+  const incognito = () => !!global.db?.settings?.[sock.user?.id && jidNormalizedUser(sock.user.id)]?.incognitochat;
+  global.__esIncognito = incognito;
+  const readMessages = sock.readMessages?.bind(sock);
+  if (readMessages) sock.readMessages = (keys) => incognito() ? Promise.resolve() : readMessages(keys);
   sock.public = true; // answer everyone until the saved setting is read on connect
   currentSock = sock, patchSendMessage(sock), store.bind(sock.ev);
   return store.bind(sock.ev), await Solving(sock, store), sock.ev.on("creds.update", saveCreds), sock.ev.on("connection.update", async (update) => {

@@ -311,6 +311,17 @@ async function handleOwnerMediaCommand(sock, m, command) {
   }
 
   const storedMessage = getStoredWAMessage(sock.__viewOnceMessageStore, quoteKey);
+  if (!storedMessage && sock.__withheldViewOnce?.has(quoteKey.id)) {
+    await sock.sendMessage(sessionJid, { text: "❌ WhatsApp withheld this View Once from linked devices: its content never reached the bot, so it cannot be recovered. Open it on your phone." }).catch(() => {});
+    return true;
+  }
+  for (const source of [storedMessage, rawQuotedMessage]) {
+    const found = source && inspectMediaMessage(source);
+    if (found?.kind !== "text") continue;
+    await sock.sendMessage(sessionJid, { text: "🔓 View Once text\n💬 Chat: " + String(m.chat || "").split("@")[0] + "\n\n" + found.text });
+    await m.reply("✅ The View Once text was sent to this bot session's DM.");
+    return true;
+  }
   const vvSources = [["original copy", storedMessage], ["quoted copy", rawQuotedMessage]].filter(([, message]) => message);
   const vvNotes = [];
   if (!vvSources.length) vvNotes.push("No message copy is available. The bot may have been offline, the message may have been evicted from the bounded cache, or WhatsApp may have delivered only a stub.");
@@ -321,6 +332,10 @@ async function handleOwnerMediaCommand(sock, m, command) {
     const descriptor = inspectMediaMessage(source);
     if (!descriptor.media || !["media", "view-once"].includes(descriptor.status)) {
       vvNotes.push(label + ": no supported image, video, or audio payload");
+      continue;
+    }
+    if (!descriptor.media.mediaKey) {
+      vvNotes.push(label + ": " + descriptor.kind + " has no media key, so it cannot be downloaded");
       continue;
     }
     vvNotes.push(label + ": " + descriptor.kind + (descriptor.viewOnce ? " (view-once)" : "") + ", mediaKey " + (descriptor.media.mediaKey ? "yes" : "no") + ", directPath " + (descriptor.media.directPath ? "yes" : "no"));
@@ -363,7 +378,7 @@ async function handleOwnerMediaCommand(sock, m, command) {
 const TOGGLES = {
   public: { title: "Public mode", owner: true, fallback: true, note: "ON: everyone can use my commands. OFF: only you can." },
   antidelete: { title: "Anti-delete", owner: true, note: "Deleted messages are sent to your own DM." },
-  incognitochat: { title: "Incognito Chat", owner: true, note: "Senders only see one grey tick -- the delivery/online tick never appears. This affects every chat at once (a WhatsApp connection has one presence state, not one per contact); it works whether or not Read Receipts is on, and never requires blocking anyone." },
+  incognitochat: { title: "Incognito Chat", owner: true, note: "The bot stops sending delivery and read receipts. Your phone still sends its own: while it is online senders see two grey ticks. Also turn off Read receipts in WhatsApp privacy settings." },
   anticall: { title: "Anti-call", owner: true, note: "Voice and video calls are rejected and the caller is told why." },
   antiviewonce: { title: "Anti View Once", owner: true, note: "Incoming View Once media is saved to your own DM." },
   autostatusreact: { title: "Auto status react", owner: true, note: "Statuses are viewed and reacted to with random emojis." },
