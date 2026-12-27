@@ -263,7 +263,7 @@ async function handleProfilePic(_0x545aeb, _0x39d8a0) {
 }
 const extraCommands = require("./lib/esteamsCommands")({ api, bold, sendBrandedReply, requireArg, requireQuotedImage, channelInfo });
 extraCommands.addToMenu(MENU_SECTIONS);
-const RESERVED_VIEW_ONCE_COMMANDS = new Set(["menu", "start", "sticker", "shazam", "wasted", "triggered", "pp", "public", "restart", "vv", "vo", "viewonce", "rvo", "setvvcmd", "setvv", "vvcommand", "genai", "stickerprem", "settings", "antiedit", "anticallvoice", "anticallvideo", "antibug", "addmeta"]);
+const RESERVED_VIEW_ONCE_COMMANDS = new Set(["menu", "start", "sticker", "shazam", "wasted", "triggered", "pp", "public", "restart", "vv", "vo", "viewonce", "rvo", "setvvcmd", "setvv", "vvcommand", "genai", "stickerprem", "settings", "antiedit", "anticallvoice", "anticallvideo", "antibug", "addmeta", "htmlcard"]);
 function isReservedViewOnceCommand(name) {
   if (RESERVED_VIEW_ONCE_COMMANDS.has(name) || pasted.NAMES.includes(name) || Object.prototype.hasOwnProperty.call(extraCommands.handlers, name)) return true;
   return MENU_SECTIONS.some((section) => section.commands.some((entry) => entry.trim().split(/[\s<|(]/, 1)[0].toLowerCase() === name));

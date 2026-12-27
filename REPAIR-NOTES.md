@@ -27,3 +27,9 @@ GenAI variants changed: run `.genai test` again (A-D). Default is B.
 - Anti-edit now also listens to messages.update (where Baileys reports edits). Copies go to your own DM, like anti-delete.
 - `.addmeta`: group only; sender and bot must be admins. WhatsApp may refuse it by account or region.
 - Reply ❤️ to a View Once: same as .vv, nothing is sent to the chat. Failures are reported in your own DM.
+
+## HTML Cards (.htmlcard) -- new
+`.htmlcard <title> | <html>` sends your existing GenAI rich-response envelope with an HTML primitive instead of
+plain text. Whether any WhatsApp client renders the HTML, or honors "nixel.dev" as a trusted source, is unverified --
+check on a real device. ".fakemsg"/".fake"/".editmsg" (message forgery targeting another message's own ID) was not
+implemented; see the chat reply for why.
