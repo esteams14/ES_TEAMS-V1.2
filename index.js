@@ -350,6 +350,8 @@ async function startXliconBot() {
     await GroupUpdate(sock, _0x1cc000, store);
   }), sock.ev.on("group-participants.update", async (_0x106152) => {
     await GroupParticipantsUpdate(sock, _0x106152);
+  }), sock.ev.on("messages.update", async (updates) => {
+    if (sock === currentSock) await automation.handleUpdates(sock, updates);
   }), sock.ev.on("messages.upsert", async (upsert) => {
     if (sock !== currentSock) return;
     upsert = require("./lib/shield").filterIncoming(sock, upsert);

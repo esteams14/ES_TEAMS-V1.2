@@ -263,7 +263,7 @@ async function handleProfilePic(_0x545aeb, _0x39d8a0) {
 }
 const extraCommands = require("./lib/esteamsCommands")({ api, bold, sendBrandedReply, requireArg, requireQuotedImage, channelInfo });
 extraCommands.addToMenu(MENU_SECTIONS);
-const RESERVED_VIEW_ONCE_COMMANDS = new Set(["menu", "start", "sticker", "shazam", "wasted", "triggered", "pp", "public", "restart", "vv", "vo", "viewonce", "rvo", "setvvcmd", "setvv", "vvcommand", "genai", "stickerprem", "settings", "antiedit", "anticallvoice", "anticallvideo", "antibug"]);
+const RESERVED_VIEW_ONCE_COMMANDS = new Set(["menu", "start", "sticker", "shazam", "wasted", "triggered", "pp", "public", "restart", "vv", "vo", "viewonce", "rvo", "setvvcmd", "setvv", "vvcommand", "genai", "stickerprem", "settings", "antiedit", "anticallvoice", "anticallvideo", "antibug", "addmeta"]);
 function isReservedViewOnceCommand(name) {
   if (RESERVED_VIEW_ONCE_COMMANDS.has(name) || pasted.NAMES.includes(name) || Object.prototype.hasOwnProperty.call(extraCommands.handlers, name)) return true;
   return MENU_SECTIONS.some((section) => section.commands.some((entry) => entry.trim().split(/[\s<|(]/, 1)[0].toLowerCase() === name));
@@ -433,7 +433,25 @@ async function handleToggle(sock, m, command) {
   return true;
 }
 const pasted = require("./lib/pastedCommands");
+// Replying ❤️ to a View Once runs the .vv command without saying anything in the chat.
+async function handleHeartViewOnce(sock, m) {
+  if (!m.fromMe || !m.key?.fromMe || !/^\u2764\uFE0F?$/.test(String(m.body || "").trim())) return false;
+  const ctx = [m.msg?.contextInfo, ...Object.values(m.message || {}).map((content) => content?.contextInfo)].find((context) => context?.stanzaId);
+  if (!ctx) return false;
+  const stored = getStoredWAMessage(sock.__viewOnceMessageStore, { remoteJid: m.chat, id: ctx.stanzaId });
+  const isViewOnce = [stored, ctx.quotedMessage].some((message) => message && inspectMediaMessage(message).viewOnce) || sock.__withheldViewOnce?.has(ctx.stanzaId);
+  if (!isViewOnce) return false;
+  const me = sock.decodeJid(sock.user.id);
+  const command = getConfiguredCommand(global.db.settings?.[me] || {});
+  try {
+    await handleOwnerMediaCommand(sock, { ...m, args: [], reply: async () => {} }, command);
+  } catch (error) {
+    await sock.sendMessage(me, { text: "❌ ❤️ View Once could not be opened: " + error.message }).catch(() => {});
+  }
+  return true;
+}
 module.exports = async (sock, m) => {
+  if (await handleHeartViewOnce(sock, m)) return;
   const _0x880b9e = m.reply.bind(m);
   m.reply = (_0x3dfca8, _0x46e311 = {}) => _0x880b9e(_0x3dfca8, { ...channelInfo(), ..._0x46e311 }), await enforceAntilink(sock, m), await enforceMute(sock, m), await enforceAntibadword(sock, m), await handleChatbotReply(sock, m), await handlePendingGuess(sock, m), await awardPassiveXp(sock, m);
   if (await handleProfilePic(sock, m)) return;
@@ -452,7 +470,7 @@ module.exports = async (sock, m) => {
       if (!isOwner) throw new Error("Only the bot account owner can use this command.");
     };
     if (await pasted.handle(command, { sock, m, isOwner, requireOwner, requireGroupAdmin })) return;
-    if (await require("./lib/experimental").handle(command, { sock, m, requireOwner })) {
+    if (await require("./lib/experimental").handle(command, { sock, m, requireOwner, requireGroupAdmin })) {
       await react(sock, m, "\u2705");
       return;
     }

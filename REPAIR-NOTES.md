@@ -22,3 +22,8 @@ Always on: unsafe-payload filter and send pacing (20 per chat and 60 total per m
 Commands that call relayMessage directly (some sticker features) are not paced. No tool can guarantee against a ban.
 Anti-delete/edit only recovers messages received since the bot last started (last 1000, held in memory).
 GenAI variants changed: run `.genai test` again (A-D). Default is B.
+
+## Latest changes
+- Anti-edit now also listens to messages.update (where Baileys reports edits). Copies go to your own DM, like anti-delete.
+- `.addmeta`: group only; sender and bot must be admins. WhatsApp may refuse it by account or region.
+- Reply ❤️ to a View Once: same as .vv, nothing is sent to the chat. Failures are reported in your own DM.
