@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { inspectMediaMessage } = require('../lib/viewOnceMedia');
-const { rememberWAMessage, getStoredWAMessage } = require('../lib/viewOnceMessageStore');
+const { rememberWAMessage, rememberViewOnceMessages, getStoredWAMessage } = require('../lib/viewOnceMessageStore');
 const sm = require('../lib/serverManagement');
 const interactive = require('../lib/interactive');
 
@@ -26,6 +26,15 @@ test('cached messages stay in their own chat and expire after 24h', (t) => {
 	const now = Date.now();
 	t.mock.method(Date, 'now', () => now + 25 * 3600e3);
 	assert.equal(getStoredWAMessage(store, { id: 'A', remoteJid: '1@s.whatsapp.net' }), undefined);
+});
+
+test('pre-filter View Once caching preserves the original media payload and ignores ordinary messages', () => {
+	const store = new Map();
+	const viewOnce = { key: { id: 'VO1', remoteJid: '1@s.whatsapp.net' }, message: { viewOnceMessageV2: { message: { imageMessage: { mimetype: 'image/jpeg', mediaKey: Buffer.from('key') } } } } };
+	const ordinary = { key: { id: 'N1', remoteJid: '1@s.whatsapp.net' }, message: { imageMessage: { mimetype: 'image/jpeg', mediaKey: Buffer.from('key') } } };
+	assert.equal(rememberViewOnceMessages(store, [viewOnce, ordinary]), 1);
+	assert.equal(getStoredWAMessage(store, { id: 'VO1', remoteJid: '1@s.whatsapp.net' }).viewOnceMessageV2.message.imageMessage.mediaKey.toString(), 'key');
+	assert.equal(getStoredWAMessage(store, { id: 'N1', remoteJid: '1@s.whatsapp.net' }), undefined);
 });
 
 async function run(command, args, mocks) {

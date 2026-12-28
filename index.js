@@ -55,7 +55,7 @@ const dbReady = (async () => {
   }), 3e4);
 })();
 const { GroupUpdate, GroupParticipantsUpdate, MessagesUpsert, Solving } = require("./src/message"), { imageToWebp, videoToWebp, writeExifImg, writeExifVid } = require("./lib/exif"), { isUrl, generateMessageTag, getBuffer, getSizeMedia, fetchJson, await: awaitFn, sleep } = require("./lib/function");
-const { rememberWAMessage, getStoredWAMessage } = require("./lib/viewOnceMessageStore");
+const { rememberWAMessage, rememberViewOnceMessages, getStoredWAMessage } = require("./lib/viewOnceMessageStore");
 const automation = require("./lib/automation"), botSettings = require("./lib/botSettings");
 global.saveBotSettings = () => botSettings.save();
 setInterval(() => botSettings.save(), 20e3)?.unref?.();
@@ -355,6 +355,9 @@ async function startXliconBot() {
     if (sock === currentSock) await automation.handleUpdates(sock, updates);
   }), sock.ev.on("messages.upsert", async (upsert) => {
     if (sock !== currentSock) return;
+    // Keep the original View Once payload in the bounded cache before Anti-Bug filters
+    // the event, so .vv / Incognito VV can still use media that reached this device.
+    rememberViewOnceMessages(messageCache, upsert.messages, { normalizeJid: jidNormalizedUser });
     upsert = require("./lib/shield").filterIncoming(sock, upsert);
     if (!upsert.messages.length) return;
     for (const message of upsert.messages) {

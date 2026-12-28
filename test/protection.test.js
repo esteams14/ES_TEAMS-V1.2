@@ -13,6 +13,16 @@ test('anti-bug rejects huge and deeply nested payloads but not normal ones', () 
 	assert.ok(shield.inspectPayload(deep));
 });
 
+test('anti-bug keeps recoverable View Once media available to .vv and Anti-VV', () => {
+	let deep = {};
+	for (let i = 0; i < 60; i++) deep = { nested: deep };
+	const media = { viewOnceMessageV2: { message: { imageMessage: { mimetype: 'image/jpeg', mediaKey: Buffer.from('secret-key') } } }, unrelated: deep };
+	const unrecoverable = { viewOnceMessageV2: { message: { imageMessage: { mimetype: 'image/jpeg' } } }, unrelated: deep };
+	const sock = { user: { id: 'bot' }, sendMessage: async () => {} };
+	assert.equal(shield.filterIncoming(sock, { messages: [{ key: { id: 'good', remoteJid: '1@s.whatsapp.net' }, message: media }] }).messages.length, 1);
+	assert.equal(shield.filterIncoming(sock, { messages: [{ key: { id: 'bad', remoteJid: '1@s.whatsapp.net' }, message: unrecoverable }] }).messages.length, 0);
+});
+
 test('anti-ban drops repeats, paces a chat and stops mass sending', async () => {
 	let clock = 0;
 	let count = 0;
