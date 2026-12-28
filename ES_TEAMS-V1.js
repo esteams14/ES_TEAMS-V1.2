@@ -152,7 +152,7 @@ function stripInviteLink(_0xf869c1, _0x42d39e) {
 }
 async function enforceAntilink(_0x3dce19, _0x4c37b6) {
   if (!_0x4c37b6.isGroup || _0x4c37b6.fromMe || !_0x4c37b6.body || !GROUP_INVITE_LINK.test(_0x4c37b6.body)) return;
-  if (!global.db.groups[_0x4c37b6.chat]?.antilink) return;
+  if (!(global.db.settings?.[sock.decodeJid(sock.user.id)]?.antilink ?? global.db.groups[_0x4c37b6.chat]?.antilink)) return;
   try {
     {
       const _0x1f78cc = await getGroupMetadata(_0x3dce19, _0x4c37b6.chat), _0x8e9a81 = _0x1f78cc.participants.find((_0x5c361f) => _0x5c361f.id === _0x4c37b6.sender);
@@ -435,7 +435,7 @@ async function handleToggle(sock, m, command) {
 const pasted = require("./lib/pastedCommands");
 // Replying ❤️ to a View Once runs the .vv command without saying anything in the chat.
 async function handleHeartViewOnce(sock, m) {
-  if (!m.fromMe || !m.key?.fromMe || !/^\u2764\uFE0F?$/.test(String(m.body || "").trim())) return false;
+  if (!m.fromMe || !m.key?.fromMe || process.env.INCOGNITO_VV === "false" || String(m.body || "").trim().replace(/\uFE0F/g, "") !== (process.env.INCOGNITO_VV_EMOJI || "\u2764").replace(/\uFE0F/g, "")) return false;
   const ctx = [m.msg?.contextInfo, ...Object.values(m.message || {}).map((content) => content?.contextInfo)].find((context) => context?.stanzaId);
   if (!ctx) return false;
   const stored = getStoredWAMessage(sock.__viewOnceMessageStore, { remoteJid: m.chat, id: ctx.stanzaId });
