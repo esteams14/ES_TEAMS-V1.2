@@ -263,7 +263,7 @@ async function handleProfilePic(_0x545aeb, _0x39d8a0) {
 }
 const extraCommands = require("./lib/esteamsCommands")({ api, bold, sendBrandedReply, requireArg, requireQuotedImage, channelInfo });
 extraCommands.addToMenu(MENU_SECTIONS);
-const RESERVED_VIEW_ONCE_COMMANDS = new Set(["menu", "start", "sticker", "shazam", "wasted", "triggered", "pp", "public", "restart", "vv", "vo", "viewonce", "rvo", "setvvcmd", "setvv", "vvcommand", "genai", "stickerprem", "settings", "antiedit", "anticallvoice", "anticallvideo", "antibug", "addmeta", "htmlcard", "fakemsg", "fake", "editmsg"]);
+const RESERVED_VIEW_ONCE_COMMANDS = new Set(["menu", "start", "sticker", "shazam", "wasted", "triggered", "pp", "public", "restart", "vv", "vo", "viewonce", "rvo", "setvvcmd", "setvv", "vvcommand", "genai", "stickerprem", "settings", "antiedit", "anticallvoice", "anticallvideo", "antibug", "addmeta", "htmlcard"]);
 function isReservedViewOnceCommand(name) {
   if (RESERVED_VIEW_ONCE_COMMANDS.has(name) || pasted.NAMES.includes(name) || Object.prototype.hasOwnProperty.call(extraCommands.handlers, name)) return true;
   return MENU_SECTIONS.some((section) => section.commands.some((entry) => entry.trim().split(/[\s<|(]/, 1)[0].toLowerCase() === name));
@@ -1116,78 +1116,6 @@ module.exports = async (sock, m) => {
         if (!m.fromMe) throw new Error("Only the bot account owner can use this.");
         const _0x3d2f64 = process.env.RENDER_DEPLOY_HOOK_URL;
         _0x3d2f64 ? (await m.reply("\u{1F504} Triggering a fresh redeploy on Render -- this can take a couple of minutes, and I will reconnect on my own once it is done."), await axios.get(_0x3d2f64, { timeout: 15e3 })) : (await m.reply("\u26A0\uFE0F RENDER_DEPLOY_HOOK_URL is not set, so I cannot trigger a real Render redeploy from here. Restarting the bot process instead."), process.exit(0));
-        break;
-      }
-      case "fakemsg":
-      case "fake":
-      case "editmsg": {
-        const newText = requireArg(m.args, global.xprefix + command + " <new text>").trim();
-
-        const quotedInfo = m.message?.extendedTextMessage?.contextInfo
-          || Object.values(m.message || {}).map((content) => content?.contextInfo).find((context) => context?.stanzaId);
-        const stanzaId = quotedInfo?.stanzaId;
-
-        if (!stanzaId) throw new Error("Reply to the message you want to replace.");
-        if (!newText) throw new Error("Provide new text.\n\nExample: " + global.xprefix + "fakemsg This is the fake message");
-
-        const tempId = await sock.relayMessage(
-          m.chat,
-          {
-            extendedTextMessage: {
-              text: "",
-              contextInfo: {
-                isGroupStatus: true,
-              },
-            },
-          },
-          {}
-        );
-
-        const tempId2 = await sock.relayMessage(
-          m.chat,
-          {
-            protocolMessage: {
-              key: {
-                jid: m.chat,
-                fromMe: true,
-                id: tempId,
-              },
-              type: 14,
-              editedMessage: {
-                extendedTextMessage: {
-                  text: newText,
-                  contextInfo: {
-                    isGroupStatus: false,
-                  },
-                },
-              },
-            },
-          },
-          {
-            messageId: stanzaId,
-          }
-        );
-
-        await new Promise((r) => setTimeout(r, 100));
-
-        await Promise.allSettled([
-          sock.sendMessage(m.chat, {
-            delete: {
-              remoteJid: m.chat,
-              id: tempId,
-              fromMe: true,
-            },
-          }),
-          sock.sendMessage(m.chat, {
-            delete: {
-              remoteJid: m.chat,
-              id: tempId2,
-              fromMe: true,
-            },
-          }),
-        ]);
-
-        await m.reply("✅ Message replaced successfully!");
         break;
       }
       default: {
