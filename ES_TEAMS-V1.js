@@ -2,6 +2,7 @@ const os = require("os"), axios = require("axios"), crypto = require("crypto"), 
 const { postToChannel, resolveChannelJid, saveChannelJid, normalizeChannelJid } = require("./lib/channelStatus");
 const interactive = require("./lib/interactive");
 const adminBadge = require("./lib/adminBadge");
+const groupAdmin = require("./lib/groupAdmin");
 const { getStoredWAMessage } = require("./lib/viewOnceMessageStore");
 const { isConfiguredOwner } = require("./lib/ownerIdentity");
 function bold(_0x18e71b) {
@@ -113,17 +114,15 @@ async function getGroupMetadata(_0x5c7f9b, _0x5064ca) {
   const _0x27df17 = await _0x5c7f9b.groupMetadata(_0x5064ca);
   return groupMetadataCache.set(_0x5064ca, { data: _0x27df17, time: Date.now() }), _0x27df17;
 }
-const matchesAnyIdentity = (_0x886a0, _0xee40d7) => _0xee40d7.includes(_0x886a0.id) || _0xee40d7.includes(_0x886a0.lid) || _0xee40d7.includes(_0x886a0.phoneNumber);
-function isBotGroupAdmin(_0x8ea23b, _0x582dc1) {
-  const _0x4223f4 = [_0x8ea23b.user?.id, _0x8ea23b.user?.lid, _0x8ea23b.user?.phoneNumber, _0x8ea23b.authState?.creds?.me?.id, _0x8ea23b.authState?.creds?.me?.lid, _0x8ea23b.authState?.creds?.me?.phoneNumber].filter(Boolean), _0xa56af9 = _0x582dc1.participants.find((_0x4e25a3) => matchesAnyIdentity(_0x4e25a3, _0x4223f4));
-  return !_0xa56af9 || _0xa56af9.admin === "admin" || _0xa56af9.admin === "superadmin";
-}
-async function requireGroupAdmin(_0x3d62cd, _0x46c879) {
-  if (!_0x46c879.isGroup) throw new Error("This command can only be used in a group.");
-  const _0x24c85f = await getGroupMetadata(_0x3d62cd, _0x46c879.chat), _0x11fd7d = [_0x46c879.sender, _0x46c879.key?.participant, _0x46c879.key?.participantAlt].filter(Boolean), _0x261aa3 = _0x24c85f.participants.find((_0x306f9f) => matchesAnyIdentity(_0x306f9f, _0x11fd7d)), _0x4d7f2a = _0x261aa3 && (_0x261aa3.admin === "admin" || _0x261aa3.admin === "superadmin");
-  if (!_0x4d7f2a) throw new Error("This command is for group admins only.");
-  if (!isBotGroupAdmin(_0x3d62cd, _0x24c85f)) throw new Error("I need to be an admin in this group to do that.");
-  return _0x24c85f;
+async function requireGroupAdmin(sock, m) {
+  if (!m.isGroup) throw new Error("This command can only be used in a group.");
+  const allowed = (group) => groupAdmin.isAdmin(group, groupAdmin.senderIds(sock, m)) && groupAdmin.isBotAdmin(sock, group);
+  let group = await getGroupMetadata(sock, m.chat);
+  // Someone may have been promoted seconds ago: look again before refusing.
+  if (!allowed(group)) groupMetadataCache.delete(m.chat), group = await getGroupMetadata(sock, m.chat);
+  if (!groupAdmin.isAdmin(group, groupAdmin.senderIds(sock, m))) throw new Error("This command is for group admins only.");
+  if (!groupAdmin.isBotAdmin(sock, group)) throw new Error("I need to be an admin in this group to do that.");
+  return group;
 }
 const resolveTarget = (_0x45f0ed) => {
   const _0x1491b9 = _0x45f0ed.args.join("").replace(/\D/g, "");
@@ -157,8 +156,8 @@ async function enforceAntilink(_0x3dce19, _0x4c37b6) {
   if (!(global.db.settings?.[sock.decodeJid(sock.user.id)]?.antilink ?? global.db.groups[_0x4c37b6.chat]?.antilink)) return;
   try {
     {
-      const _0x1f78cc = await getGroupMetadata(_0x3dce19, _0x4c37b6.chat), _0x8e9a81 = _0x1f78cc.participants.find((_0x5c361f) => _0x5c361f.id === _0x4c37b6.sender);
-      if (_0x8e9a81?.admin) return;
+      const _0x1f78cc = await getGroupMetadata(_0x3dce19, _0x4c37b6.chat), _0x8e9a81 = groupAdmin.isAdmin(_0x1f78cc, groupAdmin.senderIds(_0x3dce19, _0x4c37b6));
+      if (_0x8e9a81) return;
       await _0x3dce19.sendMessage(_0x4c37b6.chat, { delete: _0x4c37b6.key }), await _0x3dce19.groupParticipantsUpdate(_0x4c37b6.chat, [_0x4c37b6.sender], "remove"), await _0x3dce19.sendMessage(_0x4c37b6.chat, { text: bold("ES TEAMS V1.2 ANTILINK") + "\n\n\u{1F6AB} @" + _0x4c37b6.sender.split("@")[0] + " was removed for sending a group invite link.", mentions: [_0x4c37b6.sender], ...channelInfo() });
     }
   } catch (_0x43159f) {
@@ -242,8 +241,8 @@ async function enforceAntibadword(_0x33c4bf, _0x3df652) {
   if (!global.db.groups[_0x3df652.chat]?.antibadword) return;
   if (!BAD_WORDS.some((_0x2aa162) => new RegExp("\\b" + _0x2aa162 + "\\b", "i").test(_0x3df652.body))) return;
   try {
-    const _0x2c70d0 = await getGroupMetadata(_0x33c4bf, _0x3df652.chat), _0x4c7eb9 = _0x2c70d0.participants.find((_0x3bb927) => _0x3bb927.id === _0x3df652.sender);
-    if (_0x4c7eb9?.admin) return;
+    const _0x2c70d0 = await getGroupMetadata(_0x33c4bf, _0x3df652.chat), _0x4c7eb9 = groupAdmin.isAdmin(_0x2c70d0, groupAdmin.senderIds(_0x33c4bf, _0x3df652));
+    if (_0x4c7eb9) return;
     await _0x33c4bf.sendMessage(_0x3df652.chat, { delete: _0x3df652.key }), await _0x33c4bf.sendMessage(_0x3df652.chat, { text: bold("ES TEAMS V1.2 ANTIBADWORD") + "\n\n\u{1F92C} @" + _0x3df652.sender.split("@")[0] + ", please avoid profanity in this group.", mentions: [_0x3df652.sender], ...channelInfo() });
   } catch (_0x191fde) {
     console.error("Antibadword enforcement failed:", _0x191fde.message || _0x191fde);
@@ -974,8 +973,8 @@ module.exports = async (sock, m) => {
         break;
       }
       case "adminbadge": {
-        const group = await requireGroupAdmin(sock, m);
-        await adminBadge.handle(sock, m, { bold, group });
+        await requireGroupAdmin(sock, m);
+        await adminBadge.handle(sock, m, { bold });
         break;
       }
       case "group": {
@@ -1065,7 +1064,7 @@ module.exports = async (sock, m) => {
         } catch (_0x1be84d) {
           throw new Error("I'm not in that group yet -- add me to the group first, then try again.");
         }
-        if (!isBotGroupAdmin(sock, _0x1872ef)) throw new Error("I need to be an admin in that group to post a group status.");
+        if (!groupAdmin.isBotAdmin(sock, _0x1872ef)) throw new Error("I need to be an admin in that group to post a group status.");
         const _0x3d234c = m.quoted && m.quoted.isMedia ? m.quoted : m.isMedia ? m : null;
         let _0xeb1c2c;
         if (_0x3d234c && /image|video/i.test(_0x3d234c.mime || "")) {

@@ -11,7 +11,7 @@ const fakeSock = () => {
 	return { user: { id: '999:1@s.whatsapp.net' }, sent, relayed, sendMessage: async (...a) => { sent.push(a); return {}; }, relayMessage: async (...a) => { relayed.push(a); return 'ID'; } };
 };
 const message = (args, replies = []) => ({ chat: GROUP, args, reply: async (text) => { replies.push(text); } });
-const options = { bold: (t) => t, group: { participants: [{ id: '999@s.whatsapp.net', admin: 'admin' }] } };
+const options = { bold: (t) => t };
 const bytes = (content) => Buffer.from(proto.Message.encode(content).finish());
 
 test.before(() => Object.assign(global, { xprefix: '.', wm: 'wm' }));
@@ -43,11 +43,4 @@ test('no argument sends the two buttons and changes nothing', async () => {
 
 test('any other argument is a usage error', async () => {
 	await assert.rejects(adminBadge.handle(fakeSock(), message(['maybe']), options), /^Error: Usage:/);
-});
-
-test('a bot that is not an admin is refused and nothing is sent', async () => {
-	const sock = fakeSock();
-	const group = { participants: [{ id: '999@s.whatsapp.net', admin: null }] };
-	await assert.rejects(adminBadge.handle(sock, message(['on']), { ...options, group }), /I need to be an admin/);
-	assert.equal(sock.relayed.length + sock.sent.length, 0);
 });
