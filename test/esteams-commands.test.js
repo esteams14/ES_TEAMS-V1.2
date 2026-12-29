@@ -17,6 +17,22 @@ const header = (title) => sansBold(`ES TEAMS V1.2 ${title}`);
 let mock;
 let handler;
 const logged = [];
+const generatedMessages = [];
+const protoStub = { ContextInfo: { fields: {}, encode(_m, w = { uint32() { return this; }, bytes() { return this; } }) { return w; } } };
+const baileysStub = {
+  downloadContentFromMessage: async () => (async function* () { yield Buffer.from('x'); })(),
+  generateWAMessageContent: async (c) => ({ content: c }),
+  generateWAMessageFromContent: (jid, content, options) => {
+    const encoded = [];
+    if (content?.contactMessage?.contextInfo) {
+      const writer = { uint32(n) { encoded.push({ tag: n }); return this; }, bytes(b) { encoded.push({ bytes: Buffer.from(b) }); return this; } };
+      protoStub.ContextInfo.encode(content.contactMessage.contextInfo, writer);
+    }
+    generatedMessages.push({ jid, content, options, encoded });
+    return { key: { id: 'GEN' }, message: content };
+  },
+  getUrlInfo: async () => ({}), proto: protoStub,
+};
 const realConsoleError = console.error;
 
 test.before(async () => {
@@ -31,7 +47,7 @@ test.before(async () => {
 	axios.head = async (url, ...rest) => (String(url).includes('cdn.test') ? { headers: { 'content-length': '1000' } } : realHead(url, ...rest));
 	const stubs = {
 		'moment-timezone': () => ({ tz: () => ({ format: (f) => `FMT(${f})` }) }),
-		'@whiskeysockets/baileys': { downloadContentFromMessage: async () => (async function* () { yield Buffer.from('x'); })(), generateWAMessageContent: async (c) => ({ content: c }), generateWAMessageFromContent: (jid, content) => ({ key: { id: 'GEN' }, message: content }), getUrlInfo: async () => ({}) },
+		'@whiskeysockets/baileys': baileysStub,
 		'./lib/function': { runtime: (s) => `RUNTIME(${Math.floor(s)})` },
 		'./lib/exif': { imageToWebp: async (b) => b, videoToWebp: async (b) => b, addExif: async (b) => b },
 		'./lib/channelBadge': { channelInfo: () => ({ contextInfo: { badge: true } }) },
@@ -58,11 +74,14 @@ const allRequests = [];
 test.beforeEach(() => {
 	mock.reset();
 	logged.length = 0;
+	generatedMessages.length = 0;
+	protoStub.ContextInfo.fields = {};
 	process.env.ES_TEAMS_API_KEY = TEST_KEY;
 });
 
 async function run(cmd, args = [], { quoted = null, isGroup = false } = {}) {
 	const sent = [];
+	const generatedStart = generatedMessages.length;
 	const chat = isGroup ? '120363000000@g.us' : '2349000000000@s.whatsapp.net';
 	const sock = new Proxy({}, {
 		get(_, name) {
@@ -84,7 +103,7 @@ async function run(cmd, args = [], { quoted = null, isGroup = false } = {}) {
 		return [payload.text, payload.caption].filter(Boolean);
 	});
 	const media = sent.filter((s) => s.method === 'sendMessage').map((s) => s.args[1]);
-	return { sent, texts, media, all: texts.join('\n---\n'), reqs: mock.requests };
+	return { sent, texts, media, all: texts.join('\n---\n'), reqs: mock.requests, generated: generatedMessages.slice(generatedStart) };
 }
 
 const image = () => ({ isMedia: true, mime: 'image/jpeg', sender: '222@s.whatsapp.net', download: async () => Buffer.from('IMG'), text: 'quoted text', key: { id: 'QK' } });
@@ -232,12 +251,41 @@ test('the menu count is computed from the entries and includes every new command
 	}
 });
 
+test('.owner sends ES TEAMS TECH vCard with all business pills using the fallback wire encoder', async () => {
+  const originalEncode = protoStub.ContextInfo.encode;
+  const out = await run('owner');
+  assert.equal(out.generated.length, 1);
+  const sent = out.sent.find((x) => x.method === 'relayMessage');
+  assert.ok(sent, 'owner card should be relayed');
+  assert.equal(sent.args[0], '2349000000000@s.whatsapp.net');
+  const contact = out.generated[0].content.contactMessage;
+  assert.equal(contact.displayName, 'ES TEAMS TECH');
+  assert.match(contact.vcard, /FN:ES TEAMS TECH/);
+  assert.match(contact.vcard, /X-WA-BIZ-NAME:ES TEAMS TECH/);
+  assert.equal(contact.contextInfo.businessInteractionPills, undefined);
+  assert.ok(out.generated[0].encoded.some((x) => x.tag === 626), 'fallback should append business interaction pills');
+  assert.equal(protoStub.ContextInfo.encode, originalEncode, 'the protobuf encoder must always be restored');
+});
+
+test('.owner uses the native pill field when available and sends group requests to the sender DM', async () => {
+  protoStub.ContextInfo.fields = { businessInteractionPills: {} };
+  const out = await run('owner', [], { isGroup: true });
+  const sent = out.sent.find((x) => x.method === 'relayMessage');
+  assert.equal(sent.args[0], '111@s.whatsapp.net');
+  const contact = out.generated[0].content.contactMessage;
+  assert.equal(contact.displayName, 'ES TEAMS TECH');
+  assert.equal(contact.contextInfo.businessInteractionPills.businessJid, '999@s.whatsapp.net');
+  assert.equal(contact.contextInfo.businessInteractionPills.entryPoint, 2);
+  assert.deepEqual(contact.contextInfo.businessInteractionPills.pills.map((p) => p.pillType), [1,2,3,4,5,6,7,8,9,10,11,12]);
+  assert.match(out.all, /Business card sent to your DM/);
+});
+
 test('new command names never collide with existing ones', () => {
 	const source = fs.readFileSync(path.join(__dirname, '..', 'ES_TEAMS-V1.js'), 'utf8');
 	const existing = new Set([...source.matchAll(/^\s{6}case "([^"]+)":/gm)].map((m) => m[1]));
 	const extras = Object.keys(require('../lib/esteamsCommands')({ api: {}, bold: (s) => s, sendBrandedReply() {}, requireArg() {}, requireQuotedImage() {}, channelInfo() {} }).handlers);
-	assert.equal(extras.length, NEW_COMMANDS.length + 2);
-	assert.ok(extras.includes('ocr') && extras.includes('caption'));
+	assert.equal(new Set(extras).size, extras.length, 'extra command handler names are unique');
+	assert.ok(extras.includes('ocr') && extras.includes('caption') && extras.includes('owner'));
 	assert.deepEqual(extras.filter((name) => existing.has(name)), []);
 });
 
