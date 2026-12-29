@@ -25,6 +25,18 @@ test('the pairing code is requested only when WhatsApp signals it is ready, neve
 	assert.equal(bot.last.count('requestPairingCode'), 1, 'one code per socket');
 });
 
+test('every correctly formatted number is sent to WhatsApp exactly as given, and a local-format one is not', async () => {
+	for (const phone of ['2347075515743', '2349037524605', '447911123456', '14155550123']) {
+		const bot = await boot({ env: { PHONE_NUMBER: phone } });
+		await bot.last.emit('connection.update', { qr: 'ref' });
+		assert.deepEqual(bot.last.calls.find((c) => c.name === 'requestPairingCode').args, [phone]);
+		bots.pop().restore();
+	}
+	const local = await boot({ env: { PHONE_NUMBER: '07075515743' } });
+	await local.last.emit('connection.update', { qr: 'ref' });
+	assert.equal(local.last.count('requestPairingCode'), 0);
+});
+
 test('pairing requests are rate limited across reconnects and stop after three', async () => {
 	const bot = await boot({ env: { PHONE_NUMBER: PHONE } });
 	const requested = () => bot.sockets.reduce((n, s) => n + s.count('requestPairingCode'), 0);
