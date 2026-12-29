@@ -59,10 +59,10 @@ test('.pair puts a number on an empty server and returns the code with a copy bu
 	});
 	assert.deepEqual(deployed, ['s1', '2348000000000']);
 	assert.match(out, /ABCD1234/);
-	assert.match(out, /cta_copy/);
-	assert.match(out, /buttonParamsJson/);
-	assert.match(out, /copy_code/);
-	assert.match(out, /display_text/);
+	assert.match(out, /"type":"cta_copy"/);
+	assert.match(out, /"text":"Copy code"/);
+	assert.match(out, /"code":"ABCD1234"/);
+	assert.match(out, /"copyButtonFormat":"interactive"/);
 });
 
 test('.pair stops with the real reason when the server crashes', async () => {
