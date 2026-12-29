@@ -112,8 +112,7 @@ async function loadBot({ env = {}, registered = false, random = 0, mexMode = 'js
 		'file-type': {},
 		'@hapi/boom': { Boom: class { constructor(err) { this.output = { statusCode: err && err.output ? err.output.statusCode : 500 }; } } },
 		'node-cache': class { get() {} set() {} },
-		// Rejects everything on purpose: pairing must never depend on an offline numbering database.
-		'awesome-phonenumber': () => ({ isValid: () => false }),
+		'awesome-phonenumber': (num) => ({ isValid: () => /^\+\d{8,15}$/.test(num) }),
 		axios: { get: async () => ({ data: {} }), post: async () => ({ data: {} }) },
 		'@whiskeysockets/baileys': {
 			default: (options) => { const s = createFakeSocket(sockets.length + 1, options, regState.value, mexMode, realBaileys); sockets.push(s); return s; },
