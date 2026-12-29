@@ -6,7 +6,7 @@ global.socialm = "GitHub: paskito002"
 global.location = "Nigeria, Cross River, Calabar"
 
 global.botname = ' `🌱𝐄𝐒 𝐓𝐄𝐀𝐌𝐒 𝐕𝟏🌱`'
-global.ownernumber = ['2349037524605']
+global.ownernumber = ['2349018958092']
 global.ownername = '𝗘𝗦 𝗧𝗘𝗔𝗠𝗦 𝗧𝗘𝗖𝗛'
 global.websitex = "https://YouTube.com/@esteams"
 global.wagc = "https://whatsapp.com/channel/0029VaoYmHz9MF98STZg4w1h"
@@ -17,7 +17,7 @@ global.wm = "Es Teams Bot Inc."
 global.botscript = 'https://github.com/paskito002/ES_TEAMS-V1'
 global.packname = "ES TEAMS"
 global.author = "MΛDΣ BY ES TEAMS TECH"
-global.creator = "2349037524605@s.whatsapp.net"
+global.creator = "2349018958092@s.whatsapp.net"
 global.xprefix = '.'
 global.premium = ["2349037524605"]
 

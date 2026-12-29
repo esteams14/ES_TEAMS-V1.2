@@ -2,6 +2,7 @@ const os = require("os"), axios = require("axios"), crypto = require("crypto"), 
 const { postToChannel, resolveChannelJid, saveChannelJid, normalizeChannelJid } = require("./lib/channelStatus");
 const interactive = require("./lib/interactive");
 const { getStoredWAMessage } = require("./lib/viewOnceMessageStore");
+const { isConfiguredOwner } = require("./lib/ownerIdentity");
 function bold(_0x18e71b) {
   return String(_0x18e71b).replace(/[A-Za-z0-9]/g, (_0x52d236) => {
     {
@@ -250,7 +251,7 @@ async function enforceAntibadword(_0x33c4bf, _0x3df652) {
 const react = (_0x335d05, _0x5d5267, _0x4ed39f) => _0x335d05.sendMessage(_0x5d5267.chat, { react: { text: _0x4ed39f, key: _0x5d5267.key } }).catch(() => {
 });
 async function handleProfilePic(_0x545aeb, _0x39d8a0) {
-  if (!_0x39d8a0.fromMe || _0x39d8a0.isGroup || _0x39d8a0.prefix !== global.xprefix || _0x39d8a0.command?.toLowerCase() !== "pp") return false;
+  if (!isConfiguredOwner(_0x39d8a0) || _0x39d8a0.isGroup || _0x39d8a0.prefix !== global.xprefix || _0x39d8a0.command?.toLowerCase() !== "pp") return false;
   const _0x1dda9f = _0x39d8a0.mentionedJid?.[0] || _0x39d8a0.quoted && _0x39d8a0.quoted.sender || _0x39d8a0.chat;
   try {
     react(_0x545aeb, _0x39d8a0, "\u23F3");
@@ -275,7 +276,7 @@ async function handleOwnerMediaCommand(sock, m, command) {
   const settings = global.db.settings[sessionJid] = global.db.settings[sessionJid] || {};
   const action = resolveCommandAction(command, getConfiguredCommand(settings));
   if (!action) return false;
-  if (!m.fromMe || !m.key?.fromMe) throw new Error("Only the bot account owner can use this media command.");
+  if (!isConfiguredOwner(m)) throw new Error("Only the bot account owner can use this media command.");
 
   if (action === "configure") {
     if (!m.args?.[0]) throw new Error("Usage: " + global.xprefix + "setvvcmd <name> (or " + global.xprefix + "setvvcmd reset)");
@@ -396,7 +397,7 @@ const TOGGLES = {
 const toggleState = (entry, name) => entry[name] ?? (TOGGLES[name].inherit ? entry[TOGGLES[name].inherit] : TOGGLES[name].fallback) ?? false;
 /** One list of every setting with its current state; choosing a row flips it and shows the new state. */
 async function showSettings(sock, m) {
-  if (!(m.fromMe && m.key?.fromMe)) throw new Error("Only the bot account owner can manage settings.");
+  if (!isConfiguredOwner(m)) throw new Error("Only the bot account owner can manage settings.");
   const prefix = global.xprefix, mine = global.db.settings?.[sock.decodeJid(sock.user.id)] || {};
   const rows = Object.entries(TOGGLES).filter(([name, info]) => info.owner && name !== "anticall").map(([name, info]) => {
     const on = !!toggleState(mine, name);
@@ -411,7 +412,7 @@ async function handleToggle(sock, m, command) {
   if (command === "settings") return showSettings(sock, m);
   if (!Object.prototype.hasOwnProperty.call(TOGGLES, command)) return false;
   const info = TOGGLES[command], prefix = global.xprefix;
-  if (info.owner && !(m.fromMe && m.key?.fromMe)) throw new Error("Only the bot account owner can control this setting.");
+  if (info.owner && !isConfiguredOwner(m)) throw new Error("Only the bot account owner can control this setting.");
   if (info.group || command === "chatbot" && m.isGroup) await requireGroupAdmin(sock, m);
   const table = info.owner ? global.db.settings = global.db.settings || {} : global.db.groups;
   const id = info.owner ? sock.decodeJid(sock.user.id) : m.chat;
@@ -435,7 +436,7 @@ async function handleToggle(sock, m, command) {
 const pasted = require("./lib/pastedCommands");
 // Replying ❤️ to a View Once runs the .vv command without saying anything in the chat.
 async function handleHeartViewOnce(sock, m) {
-  if (!m.fromMe || !m.key?.fromMe || process.env.INCOGNITO_VV === "false" || String(m.body || "").trim().replace(/\uFE0F/g, "") !== (process.env.INCOGNITO_VV_EMOJI || "\u2764").replace(/\uFE0F/g, "")) return false;
+  if (!isConfiguredOwner(m) || process.env.INCOGNITO_VV === "false" || String(m.body || "").trim().replace(/\uFE0F/g, "") !== (process.env.INCOGNITO_VV_EMOJI || "\u2764").replace(/\uFE0F/g, "")) return false;
   const ctx = [m.msg?.contextInfo, ...Object.values(m.message || {}).map((content) => content?.contextInfo)].find((context) => context?.stanzaId);
   if (!ctx) return false;
   const stored = getStoredWAMessage(sock.__viewOnceMessageStore, { remoteJid: m.chat, id: ctx.stanzaId });
@@ -465,7 +466,7 @@ module.exports = async (sock, m) => {
       await react(sock, m, "\u2705");
       return;
     }
-    const isOwner = !!(m.fromMe && m.key?.fromMe);
+    const isOwner = isConfiguredOwner(m);
     const requireOwner = () => {
       if (!isOwner) throw new Error("Only the bot account owner can use this command.");
     };
@@ -1072,7 +1073,7 @@ module.exports = async (sock, m) => {
       case "channelstatus":
       case "chstatus":
       case "cstatus": {
-        if (!m.fromMe) throw new Error("Only the bot account owner can post to the channel.");
+        if (!isOwner) throw new Error("Only the bot account owner can post to the channel.");
         const quotedMedia = m.quoted && m.quoted.isMedia ? m.quoted : m.isMedia ? m : null;
         const text = m.args.join(" ").trim();
         if (!text && !(quotedMedia && /image|video/i.test(quotedMedia.mime || ""))) {
@@ -1091,7 +1092,7 @@ module.exports = async (sock, m) => {
         break;
       }
       case "setchannel": {
-        if (!m.fromMe) throw new Error("Only the bot account owner can set the channel.");
+        if (!isOwner) throw new Error("Only the bot account owner can set the channel.");
         const raw = m.args.join(" ").trim();
         if (!raw) {
           const current = require("./lib/channelStatus").savedChannelJid();
@@ -1113,7 +1114,7 @@ module.exports = async (sock, m) => {
         break;
       }
       case "restart": {
-        if (!m.fromMe) throw new Error("Only the bot account owner can use this.");
+        if (!isOwner) throw new Error("Only the bot account owner can use this.");
         const _0x3d2f64 = process.env.RENDER_DEPLOY_HOOK_URL;
         _0x3d2f64 ? (await m.reply("\u{1F504} Triggering a fresh redeploy on Render -- this can take a couple of minutes, and I will reconnect on my own once it is done."), await axios.get(_0x3d2f64, { timeout: 15e3 })) : (await m.reply("\u26A0\uFE0F RENDER_DEPLOY_HOOK_URL is not set, so I cannot trigger a real Render redeploy from here. Restarting the bot process instead."), process.exit(0));
         break;

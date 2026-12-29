@@ -53,13 +53,15 @@ test.before(async () => {
 		'./lib/channelBadge': { channelInfo: () => ({ contextInfo: { badge: true } }) },
 	};
 	const originalLoad = Module._load;
-	Module._load = function (request, parent, isMain) {
-		if (Object.prototype.hasOwnProperty.call(stubs, request)) return stubs[request];
-		return originalLoad.apply(this, arguments);
-	};
-	global.xprefix = '.';
-	global.db = { groups: {}, users: {}, settings: {} };
-	global.botImage = 'https://img.test/bot.jpg';
+		Module._load = function (request, parent, isMain) {
+			if (Object.prototype.hasOwnProperty.call(stubs, request)) return stubs[request];
+			return originalLoad.apply(this, arguments);
+		};
+		global.xprefix = '.';
+		global.ownernumber = ['2349018958092'];
+		global.creator = '2349018958092@s.whatsapp.net';
+		global.db = { groups: {}, users: {}, settings: {} };
+		global.botImage = 'https://img.test/bot.jpg';
 	handler = require('../ES_TEAMS-V1.js');
 	console.error = (...args) => { logged.push(args.map(String).join(' ')); };
 });
@@ -79,7 +81,7 @@ test.beforeEach(() => {
 	process.env.ES_TEAMS_API_KEY = TEST_KEY;
 });
 
-async function run(cmd, args = [], { quoted = null, isGroup = false } = {}) {
+async function run(cmd, args = [], { quoted = null, isGroup = false, fromMe = true, sender = '111@s.whatsapp.net' } = {}) {
 	const sent = [];
 	const generatedStart = generatedMessages.length;
 	const chat = isGroup ? '120363000000@g.us' : '2349000000000@s.whatsapp.net';
@@ -91,8 +93,8 @@ async function run(cmd, args = [], { quoted = null, isGroup = false } = {}) {
 		},
 	});
 	const m = {
-		chat, sender: '111@s.whatsapp.net', body: `.${cmd} ${args.join(' ')}`, prefix: '.', command: cmd, args, text: args.join(' '),
-		isGroup, fromMe: true, key: { id: 'MK', remoteJid: chat, participant: '111@s.whatsapp.net', fromMe: true }, isMedia: false, mime: '',
+		chat, sender, body: `.${cmd} ${args.join(' ')}`, prefix: '.', command: cmd, args, text: args.join(' '),
+		isGroup, fromMe, key: { id: 'MK', remoteJid: chat, participant: sender, fromMe }, isMedia: false, mime: '',
 		quoted, mentionedJid: [], pushName: 'User', type: 'conversation', message: { conversation: 'x' }, msg: {},
 		reply: async (text, opts) => { sent.push({ method: 'm.reply', args: [text, opts] }); return {}; },
 	};
@@ -249,6 +251,10 @@ test('the menu count is computed from the entries and includes every new command
 		const serif = [...cmd].map((c) => (c >= 'a' && c <= 'z' ? String.fromCodePoint(c.codePointAt(0) + 119737) : c >= '0' && c <= '9' ? String.fromCodePoint(c.codePointAt(0) + 120734) : c)).join('');
 		assert.ok(caption.includes(serif), `menu is missing ${cmd}`);
 	}
+	for (const cmd of ['owner', 'channelstatus', 'setchannel']) {
+		const serif = [...cmd].map((c) => String.fromCodePoint(c.codePointAt(0) + 119737)).join('');
+		assert.ok(caption.includes(serif), `menu is missing ${cmd}`);
+	}
 });
 
 test('.owner sends ES TEAMS TECH vCard with all business pills using the fallback wire encoder', async () => {
@@ -261,6 +267,7 @@ test('.owner sends ES TEAMS TECH vCard with all business pills using the fallbac
   const contact = out.generated[0].content.contactMessage;
   assert.equal(contact.displayName, 'ES TEAMS TECH');
   assert.match(contact.vcard, /FN:ES TEAMS TECH/);
+  assert.match(contact.vcard, /waid=2349018958092:\+2349018958092/);
   assert.match(contact.vcard, /X-WA-BIZ-NAME:ES TEAMS TECH/);
   assert.equal(contact.contextInfo.businessInteractionPills, undefined);
   assert.ok(out.generated[0].encoded.some((x) => x.tag === 626), 'fallback should append business interaction pills');
@@ -274,10 +281,17 @@ test('.owner uses the native pill field when available and sends group requests 
   assert.equal(sent.args[0], '111@s.whatsapp.net');
   const contact = out.generated[0].content.contactMessage;
   assert.equal(contact.displayName, 'ES TEAMS TECH');
-  assert.equal(contact.contextInfo.businessInteractionPills.businessJid, '999@s.whatsapp.net');
+  assert.equal(contact.contextInfo.businessInteractionPills.businessJid, '2349018958092@s.whatsapp.net');
   assert.equal(contact.contextInfo.businessInteractionPills.entryPoint, 2);
   assert.deepEqual(contact.contextInfo.businessInteractionPills.pills.map((p) => p.pillType), [1,2,3,4,5,6,7,8,9,10,11,12]);
   assert.match(out.all, /Business card sent to your DM/);
+});
+
+test('the configured personal owner number passes an owner-only settings command', async () => {
+	const allowed = await run('settings', [], { fromMe: false, sender: '2349018958092@s.whatsapp.net' });
+	assert.doesNotMatch(allowed.all, /Only the bot account owner/);
+	const denied = await run('settings', [], { fromMe: false, sender: '2348111111111@s.whatsapp.net' });
+	assert.match(denied.all, /Only the bot account owner/);
 });
 
 test('new command names never collide with existing ones', () => {
