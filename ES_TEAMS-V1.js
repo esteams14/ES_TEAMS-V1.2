@@ -171,7 +171,7 @@ async function handleChatbotReply(_0x27dc11, _0x41562a) {
   try {
     {
       const _0x56003c = await api.askGpt(_0x41562a.body);
-      await _0x41562a.reply(_0x56003c);
+      await _0x41562a.reply(String(_0x56003c).replace(/^(?=https?:\/\/)/i, "\u{1F517} "));
     }
   } catch (_0x33bac2) {
     console.error("Chatbot auto-reply failed:", _0x33bac2.message || _0x33bac2);
