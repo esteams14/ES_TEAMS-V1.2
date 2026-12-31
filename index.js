@@ -309,6 +309,7 @@ function onConnectionOpen(sock) {
     // A fresh connection always starts "available" (Baileys default): reapply Incognito Chat on every
     // (re)connect, or it would silently turn itself back off even though the saved setting still says ON.
     if (global.db.settings[botJid].incognitochat) sock.sendPresenceUpdate("unavailable").catch(() => {});
+    automation.keepOnline(sock);
   }
   !hasCheckedUpdatesOnce && (hasCheckedUpdatesOnce = true, checkForUpdates());
   schedulePostLinkTasks();
