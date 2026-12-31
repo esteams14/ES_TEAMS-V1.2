@@ -12,6 +12,14 @@
 			"description": "REQUIRED for commands that use the ES Teams TV API. Every bot owner uses their own key: create one at https://esteamstv.devs.surf/developers/api and paste it here. Never share or commit it.",
 			"required": true
 		},
+		"PAKIDEV_API_KEY": {
+			"description": "Optional. Your PakiDev key, used by .fbsearch. Never share or commit it.",
+			"required": false
+		},
+		"PAKIDEV_FB_SEARCH_URL": {
+			"description": "Optional. The PakiDev Facebook search address on https://api.pakidev.com, with {q} where the search words go.",
+			"required": false
+		},
 		"PHONE_NUMBER": {
 			"description": "Your own WhatsApp number for pairing-code login, digits only with country code, no + or spaces (e.g. 2349037524605). Leave empty to log in by scanning a QR code instead.",
 			"required": false
