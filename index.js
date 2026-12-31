@@ -310,6 +310,7 @@ function onConnectionOpen(sock) {
     // (re)connect, or it would silently turn itself back off even though the saved setting still says ON.
     if (global.db.settings[botJid].incognitochat) sock.sendPresenceUpdate("unavailable").catch(() => {});
     automation.keepOnline(sock);
+    require('./lib/selfUpdate').resume(sock);
   }
   !hasCheckedUpdatesOnce && (hasCheckedUpdatesOnce = true, checkForUpdates());
   schedulePostLinkTasks();
@@ -352,8 +353,10 @@ async function startXliconBot() {
   }), sock.ev.on("call", async (calls) => {
     if (sock === currentSock) await automation.handleCalls(sock, calls);
   }), sock.ev.on("groups.update", async (_0x1cc000) => {
+    await require("./lib/guard").onGroupUpdate(sock, _0x1cc000);
     await GroupUpdate(sock, _0x1cc000, store);
   }), sock.ev.on("group-participants.update", async (_0x106152) => {
+    await require("./lib/guard").onParticipants(sock, _0x106152);
     await GroupParticipantsUpdate(sock, _0x106152);
   }), sock.ev.on("messages.update", async (updates) => {
     if (sock === currentSock) await automation.handleUpdates(sock, updates);
@@ -363,6 +366,8 @@ async function startXliconBot() {
     // the event, so .vv / Incognito VV can still use media that reached this device.
     rememberViewOnceMessages(messageCache, upsert.messages, { normalizeJid: jidNormalizedUser });
     upsert = require("./lib/shield").filterIncoming(sock, upsert);
+    // Group protections judge each message once; removed messages go no further.
+    upsert = await require("./lib/guard").screen(sock, upsert);
     if (!upsert.messages.length) return;
     for (const message of upsert.messages) {
       rememberWAMessage(messageCache, message, { normalizeJid: jidNormalizedUser });

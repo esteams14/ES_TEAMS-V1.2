@@ -465,10 +465,12 @@ async function handleHeartViewOnce(sock, m) {
 module.exports = async (sock, m) => {
   if (await handleHeartViewOnce(sock, m)) return;
   const _0x880b9e = m.reply.bind(m);
-  m.reply = (_0x3dfca8, _0x46e311 = {}) => _0x880b9e(_0x3dfca8, { ...channelInfo(), ..._0x46e311 }), await enforceAntilink(sock, m), await enforceMute(sock, m), await enforceAntibadword(sock, m), await handleChatbotReply(sock, m), await handlePendingGuess(sock, m), await awardPassiveXp(sock, m);
+  m.reply = (_0x3dfca8, _0x46e311 = {}) => _0x880b9e(_0x3dfca8, { ...channelInfo(), ..._0x46e311 }), await enforceAntilink(sock, m), await enforceMute(sock, m), await enforceAntibadword(sock, m), require("./lib/guard").isBanned(m) || (await handleChatbotReply(sock, m), await handlePendingGuess(sock, m), await awardPassiveXp(sock, m));
   if (await handleProfilePic(sock, m)) return;
   if (!m.body || m.prefix !== global.xprefix) return;
   const command = m.command?.toLowerCase();
+  // Bot-level ban: the person cannot use commands here. It has nothing to do with their WhatsApp account.
+  if (require("./lib/guard").isBanned(m)) return void await m.reply("\u{1F6AB} You are banned from using this bot.");
   react(sock, m, "\u23F3");
   const plainReply = m.reply;
   m.reply = (text, options = {}) => plainReply(typeof text === "string" && !text.includes(bold("ES TEAMS V1.2")) ? bold("ES TEAMS V1.2 " + String(command).toUpperCase()) + "\n\n" + text : text, options);
@@ -1161,3 +1163,4 @@ module.exports = async (sock, m) => {
     console.error('Command "' + command + '" failed:', _0x2ec8c3 && _0x2ec8c3.stack ? _0x2ec8c3.stack : _0x2ec8c3);
   }
 };
+module.exports.isReservedViewOnceCommand = isReservedViewOnceCommand;
