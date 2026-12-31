@@ -294,6 +294,26 @@ test('the configured personal owner number passes an owner-only settings command
 	assert.match(denied.all, /Only the bot account owner/);
 });
 
+test('.subpost asks for confirmation and only posts as a paid-subscriber post', async () => {
+        const previous = global.channelJid;
+        global.channelJid = '12345@newsletter';
+        try {
+                const owner = { fromMe: false, sender: '2349018958092@s.whatsapp.net' };
+                const first = await run('subpost', ['Paid update'], owner);
+                assert.match(first.all, /PAYING subscribers only/);
+                assert.ok(!first.sent.some((item) => item.method === 'sendMessage' && item.args[1]?.text === 'Paid update'));
+
+                const second = await run('subpost', ['--confirm'], owner);
+                const post = second.sent.find((item) => item.method === 'sendMessage' && item.args[1]?.text === 'Paid update');
+                assert.ok(post, 'the confirmed post is sent');
+                assert.equal(post.args[0], '12345@newsletter');
+                assert.equal(post.args[2].newsletterSubscriberOnly, true);
+                assert.match(second.all, /Sent as a paid-subscriber post/);
+        } finally {
+                if (previous === undefined) delete global.channelJid; else global.channelJid = previous;
+        }
+});
+
 test('new command names never collide with existing ones', () => {
 	const source = fs.readFileSync(path.join(__dirname, '..', 'ES_TEAMS-V1.js'), 'utf8');
 	const existing = new Set([...source.matchAll(/^\s{6}case "([^"]+)":/gm)].map((m) => m[1]));
