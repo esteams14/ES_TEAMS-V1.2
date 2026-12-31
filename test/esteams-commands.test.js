@@ -51,6 +51,14 @@ test.before(async () => {
 		'./lib/function': { runtime: (s) => `RUNTIME(${Math.floor(s)})` },
 		'./lib/exif': { imageToWebp: async (b) => b, videoToWebp: async (b) => b, addExif: async (b) => b },
 		'./lib/channelBadge': { channelInfo: () => ({ contextInfo: { badge: true } }) },
+		'./newsletter': {
+			newsletterMetadata: async (sock, type, code) => ({
+				id: '12345@newsletter',
+				name: code === 'NOTADMIN123' ? 'Other Channel' : 'Test Channel',
+				viewer_metadata: { role: code === 'NOTADMIN123' ? 'SUBSCRIBER' : 'ADMIN' },
+			}),
+			describeChannelError: (error) => String(error?.message || error),
+		},
 	};
 	const originalLoad = Module._load;
 		Module._load = function (request, parent, isMain) {
@@ -294,24 +302,22 @@ test('the configured personal owner number passes an owner-only settings command
 	assert.match(denied.all, /Only the bot account owner/);
 });
 
-test('.subpost asks for confirmation and only posts as a paid-subscriber post', async () => {
-        const previous = global.channelJid;
-        global.channelJid = '12345@newsletter';
-        try {
-                const owner = { fromMe: false, sender: '2349018958092@s.whatsapp.net' };
-                const first = await run('subpost', ['Paid update'], owner);
-                assert.match(first.all, /PAYING subscribers only/);
-                assert.ok(!first.sent.some((item) => item.method === 'sendMessage' && item.args[1]?.text === 'Paid update'));
+test('.subpost uses the channel link and only posts as a paid-subscriber post', async () => {
+        const linked = { fromMe: true, sender: '2349018958092@s.whatsapp.net' };
+        const first = await run('subpost', ['https://whatsapp.com/channel/TESTCHANNEL123', 'Paid update'], linked);
+        assert.match(first.all, /PAYING subscribers only/);
+        assert.match(first.all, /Test Channel/);
+        assert.ok(!first.sent.some((item) => item.method === 'sendMessage' && item.args[1]?.text === 'Paid update'));
 
-                const second = await run('subpost', ['--confirm'], owner);
-                const post = second.sent.find((item) => item.method === 'sendMessage' && item.args[1]?.text === 'Paid update');
-                assert.ok(post, 'the confirmed post is sent');
-                assert.equal(post.args[0], '12345@newsletter');
-                assert.equal(post.args[2].newsletterSubscriberOnly, true);
-                assert.match(second.all, /Sent as a paid-subscriber post/);
-        } finally {
-                if (previous === undefined) delete global.channelJid; else global.channelJid = previous;
-        }
+        const second = await run('subpost', ['--confirm'], linked);
+        const post = second.sent.find((item) => item.method === 'sendMessage' && item.args[1]?.text === 'Paid update');
+        assert.ok(post, 'the confirmed post is sent');
+        assert.equal(post.args[0], '12345@newsletter');
+        assert.equal(post.args[2].newsletterSubscriberOnly, true);
+        assert.match(second.all, /Sent to Test Channel as a paid-subscriber post/);
+
+        const refused = await run('subpost', ['https://whatsapp.com/channel/NOTADMIN123', 'Nope'], linked);
+        assert.match(refused.all, /not confirmed as an admin/);
 });
 
 test('new command names never collide with existing ones', () => {
