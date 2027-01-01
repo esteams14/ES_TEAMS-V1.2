@@ -432,9 +432,10 @@ async function handleToggle(sock, m, command) {
   const wanted = String(m.args?.[0] || "").toLowerCase();
   // The button style can be previewed in any chat, whether it is on or off.
   const preview = command === "buttonstyle" && wanted === "preview";
-  if (preview) await require("./lib/buttonStyle").preview(sock, m);
-  else if (wanted && wanted !== "on" && wanted !== "off") throw new Error("Usage: " + prefix + command + " on | " + prefix + command + " off" + (command === "buttonstyle" ? " | " + prefix + command + " preview" : ""));
-  if (wanted && !preview) {
+  // The samples are the whole answer; the status panel is not repeated under them.
+  if (preview) return await require("./lib/buttonStyle").preview(sock, m), true;
+  if (wanted && wanted !== "on" && wanted !== "off") throw new Error("Usage: " + prefix + command + " on | " + prefix + command + " off" + (command === "buttonstyle" ? " | " + prefix + command + " preview" : ""));
+  if (wanted) {
     entry[command] = wanted === "on";
     if (command === "anticall") entry.anticallvoice = entry.anticallvideo = entry[command];
     if (command === "public") sock.public = entry[command];
