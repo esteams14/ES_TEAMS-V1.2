@@ -9,7 +9,7 @@ test('button icons are off by default and decorate quick replies when enabled', 
         const content = { replyButtons: { text: 'Pick one', buttons: [{ type: 'quick_reply', text: 'Open menu', id: 'menu' }] } };
         assert.equal(style.decorate(sock, content), content);
 
-        global.db = { settings: { '999@s.whatsapp.net': { buttonIcons: true } } };
+        global.db = { settings: { '999@s.whatsapp.net': { buttonstyle: true } } };
         assert.equal(style.isOn(sock), true);
         const out = style.decorate(sock, content);
         const button = out.interactive.nativeFlow.buttons[0];

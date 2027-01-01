@@ -131,7 +131,7 @@ const resolveTarget = (_0x45f0ed) => {
 }, requireQuotedImage = (_0x4897a5, _0x5a04a8) => {
   if (!_0x4897a5.quoted || !_0x4897a5.quoted.isMedia || !/image/i.test(_0x4897a5.quoted.mime || "")) throw new Error("Invalid input.\n\n" + _0x5a04a8);
   return _0x4897a5.quoted;
-}, MENU_SECTIONS = [{ title: "DOWNLOAD MENU", commands: ["tiktok <link>", "facebook <link>", "instagram <link>", "twitter <link>", "ytmp4 <link>", "spotify <track link>", "play <song name>", "video <title>", "apk <app name>", "gdrive <link>", "webdl <link>"] }, { title: "GROUP MENU", commands: ["kick <number>", "promote <number>", "demote <number>", "tagall <text>", "hidetag <text>", "linkgroup", "resetlink", "setgcname <name>", "setgcdesc <desc>", "setgcpp (reply image)", "listadmin", "adminbadge", "fakemsg <text> (reply to a message)", "group open|close", "welcome on|off", "antilink on|off", "antigcstatus on|off", "antibadword on|off", "mute <number>", "unmute <number>", "warn <number> [reason]", "warnings <number>", "resetwarn <number>", "groupinfo", "gcstatus <text> (reply image/video)", "leave", "delete (reply)"] }, { title: "SCRAPE / STALK MENU", commands: ["lyrics <song name>", "weather <city>", "technews", "ttstalk <username>", "igstalk <username>"] }, { title: "TOOLS MENU", commands: ["qr <text>", "tinyurl <link>", "removebg (reply image)", "ssweb <link>"] }, { title: "CREATIVE MENU", commands: ["flux <prompt>", "write <text>", "logo <header>|<subtitle>"] }, { title: "AI MENU", commands: ["gpt <question>"] }, { title: "MEDIA MENU", commands: ["sticker (reply image/video)", "shazam (reply audio/video)", "vv (owner-only View Once photo/video/audio saver; requires media delivered to this device)", "vo (alias)", "viewonce (alias)", "setvvcmd <name>", "rvo (reset command to vv)", "wasted (reply image)", "triggered (reply image)"] }, { title: "FUN MENU", commands: ["joke", "quran <surah#>", "bible <e.g. John 3:16>", "trend", "jid", "info <number>", "jail (reply image)", "poll <question>|<options>", "chatbot on|off", "horoscope <sign>"] }, { title: "GAMES MENU", commands: ["trivia", "riddle", "8ball <question>", "truth", "dare", "ship @user1 @user2"] }, { title: "LEVEL MENU", commands: ["levelup on|off", "level <number>", "leaderboard", "daily", "streak <number>"] }, { title: "UTILITY MENU", commands: ["tempmail", "checkmail <key>", "imgscan (reply image)", "scanqr (reply image)", "sysinfo"] }, { title: "USER MENU", commands: ["ping", "runtime"] }, { title: "OWNER MENU", commands: ["public on|off", "antidelete on|off", "anticall on|off", "antiviewonce on|off", "alwaysonline on|off", "autoread on|off", "autostatusview on|off", "autostatusreact on|off", "incognitochat on|off", "pair", "server", "servercreate <planId>", "channelstatus <text> (reply image/video)", "setchannel <jid or invite link>", "restart", "pp (in DM)"] }];
+}, MENU_SECTIONS = [{ title: "DOWNLOAD MENU", commands: ["tiktok <link>", "facebook <link>", "instagram <link>", "twitter <link>", "ytmp4 <link>", "spotify <track link>", "play <song name>", "video <title>", "apk <app name>", "gdrive <link>", "webdl <link>"] }, { title: "GROUP MENU", commands: ["kick <number>", "promote <number>", "demote <number>", "tagall <text>", "hidetag <text>", "linkgroup", "resetlink", "setgcname <name>", "setgcdesc <desc>", "setgcpp (reply image)", "listadmin", "adminbadge", "fakemsg <text> (reply to a message)", "group open|close", "welcome on|off", "antilink on|off", "antigcstatus on|off", "antibadword on|off", "mute <number>", "unmute <number>", "warn <number> [reason]", "warnings <number>", "resetwarn <number>", "groupinfo", "gcstatus <text> (reply image/video)", "leave", "delete (reply)"] }, { title: "SCRAPE / STALK MENU", commands: ["lyrics <song name>", "weather <city>", "technews", "ttstalk <username>", "igstalk <username>"] }, { title: "TOOLS MENU", commands: ["qr <text>", "tinyurl <link>", "removebg (reply image)", "ssweb <link>"] }, { title: "CREATIVE MENU", commands: ["flux <prompt>", "write <text>", "logo <header>|<subtitle>"] }, { title: "AI MENU", commands: ["gpt <question>"] }, { title: "MEDIA MENU", commands: ["sticker (reply image/video)", "shazam (reply audio/video)", "vv (owner-only View Once photo/video/audio saver; requires media delivered to this device)", "vo (alias)", "viewonce (alias)", "setvvcmd <name>", "rvo (reset command to vv)", "wasted (reply image)", "triggered (reply image)"] }, { title: "FUN MENU", commands: ["joke", "quran <surah#>", "bible <e.g. John 3:16>", "trend", "jid", "info <number>", "jail (reply image)", "poll <question>|<options>", "chatbot on|off", "horoscope <sign>"] }, { title: "GAMES MENU", commands: ["trivia", "riddle", "8ball <question>", "truth", "dare", "ship @user1 @user2"] }, { title: "LEVEL MENU", commands: ["levelup on|off", "level <number>", "leaderboard", "daily", "streak <number>"] }, { title: "UTILITY MENU", commands: ["tempmail", "checkmail <key>", "imgscan (reply image)", "scanqr (reply image)", "sysinfo"] }, { title: "USER MENU", commands: ["ping", "runtime"] }, { title: "OWNER MENU", commands: ["public on|off", "antidelete on|off", "anticall on|off", "antiviewonce on|off", "alwaysonline on|off", "autoread on|off", "autostatusview on|off", "buttonstyle on|off|preview", "autostatusreact on|off", "incognitochat on|off", "pair", "server", "servercreate <planId>", "channelstatus <text> (reply image/video)", "setchannel <jid or invite link>", "restart", "pp (in DM)"] }];
 function ramBar(_0x5be909 = 12) {
   const _0x1902db = os.totalmem(), _0x4081d4 = os.freemem(), _0xab6bce = Math.round((_0x1902db - _0x4081d4) / _0x1902db * 100), _0x57c764 = Math.round(_0xab6bce / 100 * _0x5be909);
   return "" + "\u2588".repeat(_0x57c764) + "\u2591".repeat(_0x5be909 - _0x57c764) + " " + _0xab6bce + "%";
@@ -391,6 +391,7 @@ const TOGGLES = {
   alwaysonline: { title: "Always online", owner: true, note: "Your account shows as online while the bot is connected. Your phone may stop showing notifications. Incognito Chat overrides this." },
   autoread: { title: "Auto read", owner: true, note: "Incoming chats are marked as read. Incognito Chat overrides this." },
   autostatusview: { title: "Auto status view", owner: true, note: "Contacts' statuses are viewed automatically. Incognito Chat overrides this." },
+  buttonstyle: { title: "Button style icons", owner: true, note: "Small icons beside the text on the bot's buttons. Tap PREVIEW to see how they look on this phone." },
   welcome: { title: "Welcome/goodbye messages", group: true },
   antilink: { title: "Anti-link", group: true, note: "Group invite links from non-admins are removed." },
   antigcstatus: { title: "Anti group-status", group: true, note: "A non-admin's group status is removed, but only in groups where I am an admin myself -- WhatsApp refuses the removal otherwise." },
@@ -420,6 +421,7 @@ async function showSettings(sock, m) {
 }
 async function handleToggle(sock, m, command) {
   if (command === "settings") return showSettings(sock, m);
+  if (command === "buttonicon") command = "buttonstyle";
   if (!Object.prototype.hasOwnProperty.call(TOGGLES, command)) return false;
   const info = TOGGLES[command], prefix = global.xprefix;
   if (info.owner && !isConfiguredOwner(m)) throw new Error("Only the bot account owner can control this setting.");
@@ -428,8 +430,11 @@ async function handleToggle(sock, m, command) {
   const id = info.owner ? sock.decodeJid(sock.user.id) : m.chat;
   const entry = table[id] = table[id] || {};
   const wanted = String(m.args?.[0] || "").toLowerCase();
-  if (wanted && wanted !== "on" && wanted !== "off") throw new Error("Usage: " + prefix + command + " on | " + prefix + command + " off");
-  if (wanted) {
+  // The button style can be previewed in any chat, whether it is on or off.
+  const preview = command === "buttonstyle" && wanted === "preview";
+  if (preview) await require("./lib/buttonStyle").preview(sock, m);
+  else if (wanted && wanted !== "on" && wanted !== "off") throw new Error("Usage: " + prefix + command + " on | " + prefix + command + " off" + (command === "buttonstyle" ? " | " + prefix + command + " preview" : ""));
+  if (wanted && !preview) {
     entry[command] = wanted === "on";
     if (command === "anticall") entry.anticallvoice = entry.anticallvideo = entry[command];
     if (command === "public") sock.public = entry[command];
@@ -440,7 +445,7 @@ async function handleToggle(sock, m, command) {
   const on = !!toggleState(entry, command);
   const next = on ? "off" : "on";
   const body = bold("ES TEAMS V1.2 " + command.toUpperCase()) + "\n\n" + info.title + " is " + (on ? "\u{1F7E2} ON" : "\u{1F534} OFF") + (info.note ? "\n" + info.note : "");
-  const content = interactive.replyButtonsContent({ body, footer: String(global.wm), buttons: [{ id: prefix + command + " " + next, text: (on ? "\u274C" : "\u2705") + " TURN " + next.toUpperCase() }, { id: prefix + "menu list", text: "\u{1F4C2} OPEN MENU" }] });
+  const content = interactive.replyButtonsContent({ body, footer: String(global.wm), buttons: [{ id: prefix + command + " " + next, text: (on ? "\u274C" : "\u2705") + " TURN " + next.toUpperCase() }, ...(command === "buttonstyle" ? [{ id: prefix + "buttonstyle preview", text: "\u{1F441}\uFE0F PREVIEW" }] : []), { id: prefix + "menu list", text: "\u{1F4C2} OPEN MENU" }] });
   await interactive.send(sock, m.chat, content, { quoted: m }, () => m.reply(body + "\n\nType " + prefix + command + " " + next + " to change it."), "setting buttons");
   return true;
 }
