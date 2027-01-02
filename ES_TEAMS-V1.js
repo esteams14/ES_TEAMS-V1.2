@@ -39,7 +39,7 @@ async function sendBrandedReply(_0x14a299, _0x2301df, { image: _0x43351b, video:
   // Links become real tappable buttons; without links, quick replies are offered. WhatsApp Web shows only one kind per message, so they are never mixed.
   const { ok: links, rest } = interactive.splitLinkButtons(extraButtons);
   const wantsLinks = links.length > 0, wantsQuick = !wantsLinks && quickReplies.length > 0;
-  if (!interactive.enabled(_0x14a299) || String(_0x5a5693).length > 950) return plain();
+  if (!(wantsLinks || wantsQuick) || !interactive.enabled(_0x14a299) || String(_0x5a5693).length > 950) return plain();
   const text = rest.length ? _0x5a5693 + "\n\n" + rest.map((b) => linkLine(b.displayText, b.url)).join("\n") : _0x5a5693;
   let content, kind;
   if (wantsLinks) {
@@ -47,13 +47,10 @@ async function sendBrandedReply(_0x14a299, _0x2301df, { image: _0x43351b, video:
     if (buttons.length < 3 && interactive.isHttpUrl(global.wagc2)) buttons.push({ type: "cta_url", text: "WhatsApp Channel", url: global.wagc2 });
     content = interactive.linkButtonsContent({ body: text, footer: global.wm, image: _0x43351b, video: _0x4eae60, buttons });
     kind = "link buttons";
-  } else if (wantsQuick) {
+  } else {
     content = interactive.replyButtonsContent({ body: text, footer: global.wm, image: _0x43351b, video: _0x4eae60, buttons: quickReplies });
     kind = "quick replies";
-  } else if (interactive.isHttpUrl(global.wagc2)) {
-    content = interactive.linkButtonsContent({ body: text, footer: global.wm, image: _0x43351b, video: _0x4eae60, buttons: [{ type: "cta_url", text: "WhatsApp Channel", url: global.wagc2 }] });
-    kind = "channel button";
-  } else return plain();
+  }
   return interactive.send(_0x14a299, _0x2301df.chat, content, { quoted: _0x2301df }, plain, kind);
 }
 let menuImageCache;

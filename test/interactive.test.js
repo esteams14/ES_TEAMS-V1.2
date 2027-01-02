@@ -278,11 +278,7 @@ test('plain behaviour is preserved when buttons are not possible: off, too long,
 	let sock = makeSock(); await brand(sock, { extraButtons: links, body: 'x'.repeat(1200) }); assert.equal(sock.sent.length, 1); assert.ok(sock.sent[0].content.image, 'over-long captions keep the original media message');
 	const w = warnings();
 	try { sock = makeSock((c) => { if (c.interactive) throw boom(400, 'bad'); return {}; }); await brand(sock, { extraButtons: links }); assert.equal(sock.sent.length, 2); plainShape(sock); } finally { w.restore(); }
-	sock = makeSock(); await brand(sock, {});
-	assert.equal(sock.sent.length, 1);
-	const channelOnly = sock.sent[0].content.interactive;
-	assert.deepEqual(channelOnly.nativeFlow.buttons.map((b) => [b.type, b.text, b.url]), [['cta_url', 'WhatsApp Channel', global.wagc2]]);
-	assert.deepEqual(channelOnly.header, { image: { url: 'https://img.test/a.jpg' } }, 'the media header is kept');
+	sock = makeSock(); await brand(sock, {}); assert.equal(sock.sent.length, 1); assert.ok(sock.sent[0].content.image, 'no buttons wanted: untouched media reply');
 });
 
 test('a timeout while sending buttons is not turned into a second (duplicate) message', async () => {
