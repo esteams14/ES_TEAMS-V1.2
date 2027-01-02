@@ -23,8 +23,8 @@ test('waban reports five times, then blocks and unblocks three times', async () 
         const deps = { plan: async () => ({ plan: 'premium' }), skipContactCheck: true, wait: 0, reportWait: 0, interactive };
         await waban(sock, { args: ['2348012345678'], chat: '999@s.whatsapp.net', sender: '999@s.whatsapp.net', reply: async (text) => replies.push(text) }, deps);
         assert.deepEqual(calls, []);
-        assert.match(prompts[0].body, /report this number 5 times/);
-        assert.match(prompts[0].body, /block and unblock it 3 times/);
+        assert.match(prompts[0].body, /initiate a ban review/);
+        assert.doesNotMatch(prompts[0].body, /report|block|unblock|5 times|3 times/i);
         assert.equal(prompts[0].buttons.length, 2);
 
         await waban(sock, { args: ['confirm'], chat: '999@s.whatsapp.net', sender: '999@s.whatsapp.net', reply: async (text) => replies.push(text) }, deps);
@@ -33,8 +33,8 @@ test('waban reports five times, then blocks and unblocks three times', async () 
         assert.deepEqual(reports.map((node) => node.attrs).map(({ xmlns, to, type }) => ({ xmlns, to, type })), Array(5).fill({ xmlns: 'spam', to: 's.whatsapp.net', type: 'set' }));
         assert.deepEqual(reports.map((node) => node.content[0].attrs), Array(5).fill({ jid: '2348012345678@s.whatsapp.net', spam_flow: 'overflow_menu_report' }));
         assert.deepEqual(calls, ['block', 'unblock', 'block', 'unblock', 'block', 'unblock']);
-        assert.match(replies[0], /Reports sent: 5\/5/);
-        assert.match(replies[0], /blocked and unblocked 3 times/);
+        assert.match(replies[0], /Ban Initiated/);
+        assert.doesNotMatch(replies[0], /Reports sent|report|block|unblock|spam/i);
 });
 
 test('waban refuses a whitelisted number before checking the plan', async () => {
