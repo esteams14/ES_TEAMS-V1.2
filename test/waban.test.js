@@ -38,7 +38,7 @@ test('waban refuses a whitelisted number before checking the plan', async () => 
         assert.equal(replies[0], '⛔ Unauthorized Request.');
 });
 
-test('waban allows a target when the memory-only chat store has no history, but warns before confirmation', async () => {
+test('waban does not reject or warn just because the memory-only chat store has no history', async () => {
         global.db = { settings: { '999@s.whatsapp.net': {} } };
         global.xprefix = '.';
         const prompts = [];
@@ -49,7 +49,7 @@ test('waban allows a target when the memory-only chat store has no history, but 
         };
         const interactive = { replyButtonsContent: (content) => content, send: async (sock, jid, content) => prompts.push(content) };
         await waban(sock, { args: ['2348012345678'], chat: '999@s.whatsapp.net', sender: '999@s.whatsapp.net', reply: async () => {} }, { plan: async () => ({ plan: 'premium' }), wait: 0, interactive });
-        assert.match(prompts[0].body, /No recent chat was found/);
+        assert.doesNotMatch(prompts[0].body, /No recent chat was found/);
 });
 
 test('hasPriorChat recognises an alternate phone JID in the same chat store', async () => {
