@@ -13,6 +13,7 @@ global.wagc = "https://whatsapp.com/channel/0029VaoYmHz9MF98STZg4w1h"
 global.wagc2 = "https://whatsapp.com/channel/0029VatAyCwFy72JdZXFPm29"
 // Optional: your channel ID (…@newsletter). Get it with .setchannel, paste it here, and every server shows "View channel".
 global.wagcJid = "120363372237413016@newsletter"
+global.wagcName = "𝗘𝗦 𝗧𝗘𝗔𝗠𝗦 𝗧𝗘𝗖𝗛 ™" // used only if WhatsApp does not return the name
 global.botImage = "https://i.ibb.co/chkBnGBB/file-000000000bec81f4aa0d31b2eefb98c0.png"
 global.themeemoji = '⛩'
 global.wm = "Es Teams Bot Inc."
