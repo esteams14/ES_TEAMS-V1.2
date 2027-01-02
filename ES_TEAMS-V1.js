@@ -1,6 +1,7 @@
 const os = require("os"), axios = require("axios"), crypto = require("crypto"), moment = require("moment-timezone"), { downloadMediaMessage, downloadContentFromMessage, generateWAMessageContent, generateWAMessageFromContent, getUrlInfo } = require("@whiskeysockets/baileys"), { runtime } = require("./lib/function"), { imageToWebp, videoToWebp, addExif } = require("./lib/exif"), { channelInfo } = require("./lib/channelBadge"), { inspectMediaMessage, getRawQuotedMessage, getConfiguredCommand, resolveCommandAction, normalizeConfiguredCommand, downloadQuotedMedia } = require("./lib/viewOnceMedia"), api = require("./lib/esteamsApi");
 const { postToChannel, resolveChannelJid, saveChannelJid, normalizeChannelJid } = require("./lib/channelStatus");
 const interactive = require("./lib/interactive");
+const channelPreview = require("./lib/channelPreview");
 const adminBadge = require("./lib/adminBadge");
 const groupAdmin = require("./lib/groupAdmin");
 const fakeEditMessage = require("./lib/fakeEditMessage");
@@ -33,6 +34,8 @@ async function sendBrandedReply(_0x14a299, _0x2301df, { image: _0x43351b, video:
   const plain = () => {
     const _0x20c218 = extraButtons.map((_0x5e4546) => linkLine(_0x5e4546.displayText, _0x5e4546.url)), _0x27f118 = _0x20c218.length ? _0x5a5693 + "\n\n" + _0x20c218.join("\n") : _0x5a5693;
     if (_0x4eae60) return _0x14a299.sendMessage(_0x2301df.chat, { video: Buffer.isBuffer(_0x4eae60) ? _0x4eae60 : { url: _0x4eae60 }, caption: _0x27f118, ...channelInfo() }, { quoted: _0x2301df });
+    const preview = _0x43351b === global.botImage ? channelPreview.contextInfo() : null;
+    if (preview) return _0x14a299.sendMessage(_0x2301df.chat, { text: _0x27f118, contextInfo: { ...(channelInfo().contextInfo || {}), ...preview } }, { quoted: _0x2301df });
     if (_0x43351b) return _0x14a299.sendMessage(_0x2301df.chat, { image: Buffer.isBuffer(_0x43351b) ? _0x43351b : { url: _0x43351b }, caption: _0x27f118, ...channelInfo() }, { quoted: _0x2301df });
     return _0x14a299.sendMessage(_0x2301df.chat, { text: _0x27f118, ...channelInfo() }, { quoted: _0x2301df });
   };
@@ -41,16 +44,19 @@ async function sendBrandedReply(_0x14a299, _0x2301df, { image: _0x43351b, video:
   const wantsLinks = links.length > 0, wantsQuick = !wantsLinks && quickReplies.length > 0;
   if (!(wantsLinks || wantsQuick) || !interactive.enabled(_0x14a299) || String(_0x5a5693).length > 950) return plain();
   const text = rest.length ? _0x5a5693 + "\n\n" + rest.map((b) => linkLine(b.displayText, b.url)).join("\n") : _0x5a5693;
+  const preview = _0x43351b === global.botImage ? channelPreview.contextInfo() : null;
+  const headerImage = preview ? undefined : _0x43351b;
   let content, kind;
   if (wantsLinks) {
     const buttons = [...links];
     if (buttons.length < 3 && interactive.isHttpUrl(global.wagc2)) buttons.push({ type: "cta_url", text: "WhatsApp Channel", url: global.wagc2 });
-    content = interactive.linkButtonsContent({ body: text, footer: global.wm, image: _0x43351b, video: _0x4eae60, buttons });
+    content = interactive.linkButtonsContent({ body: text, footer: global.wm, image: headerImage, video: _0x4eae60, buttons });
     kind = "link buttons";
   } else {
-    content = interactive.replyButtonsContent({ body: text, footer: global.wm, image: _0x43351b, video: _0x4eae60, buttons: quickReplies });
+    content = interactive.replyButtonsContent({ body: text, footer: global.wm, image: headerImage, video: _0x4eae60, buttons: quickReplies });
     kind = "quick replies";
   }
+  if (preview) content.contextInfo = { ...(channelInfo().contextInfo || {}), ...preview };
   return interactive.send(_0x14a299, _0x2301df.chat, content, { quoted: _0x2301df }, plain, kind);
 }
 let menuImageCache;
@@ -82,7 +88,9 @@ async function sendMenu(sock, m) {
       await mainList(1);
       return interactive.send(sock, m.chat, interactive.linkButtonsContent({ body: "Want your own bot?", buttons: [getBot] }), { quoted: m }, () => m.reply("GET YOUR BOT: " + global.deployUrl), "bot link");
     }
-    const content = interactive.linkButtonsContent({ body: header, footer, image, buttons: [{ type: "quick_reply", id: prefix + "menu list", text: "\u{1F4C2} OPEN MENU" }, getBot] });
+    const preview = channelPreview.contextInfo();
+    const content = interactive.linkButtonsContent({ body: header, footer, image: preview ? undefined : image, buttons: [{ type: "quick_reply", id: prefix + "menu list", text: "\u{1F4C2} OPEN MENU" }, getBot] });
+    if (preview) content.contextInfo = { ...(channelInfo().contextInfo || {}), ...preview };
     return interactive.send(sock, m.chat, content, { quoted: m }, full, "main menu");
   };
   if (["text", "all", "full"].includes(sub)) return full();
