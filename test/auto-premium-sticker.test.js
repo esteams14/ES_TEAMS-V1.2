@@ -17,7 +17,7 @@ test('a sound sticker is resent as a premium audio sticker with its audio preser
                 downloadMediaMessage: async ({ message }) => (message.audioMessage ? Buffer.from('sound') : Buffer.from('sticker')),
                 prepareWAMessageMedia: async (content) => {
                         prepared.push(content);
-                        return { stickerMessage: { audioMessage: content.sound ? { seconds: 3 } : undefined } };
+                        return content.audio ? { audioMessage: { seconds: 3 } } : { stickerMessage: {} };
                 },
                 generateWAMessageFromContent: (chat, content) => ({ key: { id: 'out-sound' }, message: content }),
         };
@@ -38,7 +38,7 @@ test('a sound sticker is resent as a premium audio sticker with its audio preser
                 },
         };
         assert.equal(await premium.onSticker(sock, msg, { baileys: fake }), true);
-        assert.ok(prepared[0].sound, 'the audio bytes are passed to the sticker/media preparation');
+        assert.ok(prepared[1].audio, 'the audio bytes are prepared separately');
         assert.equal(relayed[0].message.audioStickerMessage.message.stickerMessage.premium, 1);
         assert.ok(relayed[0].message.audioStickerMessage.message.stickerMessage.audioMessage);
         assert.deepEqual(deleted[0].message, { delete: msg.key });
