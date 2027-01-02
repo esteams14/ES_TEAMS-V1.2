@@ -1,57 +1,38 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { patchSendMessage, patchRelayMessage, channelInfo } = require('../lib/channelBadge');
+const { patchSendMessage } = require('../lib/channelBadge');
+const { noteForwardedPost, channelFromReply } = require('../lib/channelStatus');
 
-test.afterEach(() => { delete global.channelJid; delete global.channelName; delete global.ownername; });
+test.afterEach(() => { for (const key of ['channelJid', 'channelName', 'ownername', 'wagcJid', 'db']) delete global[key]; });
 
 function fakeSock() {
-        const sent = [], relayed = [];
-        const sock = {
-                sendMessage: async (jid, content, options) => { sent.push({ jid, content, options }); return {}; },
-                relayMessage: async (jid, message, options) => { relayed.push({ jid, message, options }); return 'id'; },
-        };
-        patchSendMessage(sock);
-        patchRelayMessage(sock);
-        return { sock, sent, relayed };
+	const sent = [];
+	const sock = { sendMessage: async (jid, content, options) => { sent.push({ jid, content, options }); return {}; } };
+	patchSendMessage(sock);
+	return { sock, sent };
 }
+const badgeId = (item) => item.content.contextInfo?.forwardedNewsletterMessageInfo?.newsletterJid;
 
-test('channel badge is added to sticker, poll and contact replies too', async () => {
-        Object.assign(global, { channelJid: '123@newsletter', channelName: 'ES TEAMS', ownername: 'ES TEAMS' });
-        const { sock, sent } = fakeSock();
-        await sock.sendMessage('2348000000000@s.whatsapp.net', { sticker: { url: 'https://x.test/s.webp' } });
-        await sock.sendMessage('2348000000000@s.whatsapp.net', { poll: { name: 'Pick' } });
-        await sock.sendMessage('2348000000000@s.whatsapp.net', { contacts: { displayName: 'A' } });
-        for (const item of sent) {
-                assert.equal(item.content.contextInfo.forwardedNewsletterMessageInfo.newsletterJid, '123@newsletter');
-        }
+test('the View channel badge uses a saved or configured ID without any WhatsApp lookup', async () => {
+	const { sock, sent } = fakeSock();
+	global.wagcJid = '111111@newsletter';
+	await sock.sendMessage('1@s.whatsapp.net', { text: 'a' });
+	global.db = { settings: { channel: { jid: '222222@newsletter' } } };
+	await sock.sendMessage('1@s.whatsapp.net', { text: 'b' });
+	assert.deepEqual(sent.map(badgeId), ['111111@newsletter', '222222@newsletter']);
 });
 
-test('channel badge is added to relayed replies, including view-once wrappers', async () => {
-        Object.assign(global, { channelJid: '123@newsletter', channelName: 'ES TEAMS', ownername: 'ES TEAMS' });
-        const { sock, relayed } = fakeSock();
-        await sock.relayMessage('2348000000000@s.whatsapp.net', { stickerMessage: { url: 'https://x.test/s.webp' } }, { messageId: 'm1' });
-        await sock.relayMessage('2348000000000@s.whatsapp.net', { viewOnceMessage: { message: { imageMessage: { url: 'https://x.test/i.jpg' } } } }, { messageId: 'm2' });
-        assert.equal(relayed[0].message.stickerMessage.contextInfo.forwardedNewsletterMessageInfo.newsletterJid, '123@newsletter');
-        assert.equal(relayed[1].message.viewOnceMessage.message.imageMessage.contextInfo.forwardedNewsletterMessageInfo.newsletterJid, '123@newsletter');
-        assert.equal(relayed[0].options.messageId, 'm1');
+test('stickers, polls and reactions are left as they were', async () => {
+	const { sock, sent } = fakeSock();
+	global.channelJid = '111111@newsletter';
+	for (const content of [{ sticker: {} }, { poll: {} }, { react: {} }]) await sock.sendMessage('1@s.whatsapp.net', content);
+	assert.deepEqual(sent.map(badgeId), [undefined, undefined, undefined]);
 });
 
-test('reactions, deletes, newsletter posts and opted-out sends keep their shape', async () => {
-        Object.assign(global, { channelJid: '123@newsletter', channelName: 'ES TEAMS', ownername: 'ES TEAMS' });
-        const { sock, sent, relayed } = fakeSock();
-        await sock.sendMessage('2348000000000@s.whatsapp.net', { react: { text: '👍', key: {} } });
-        await sock.sendMessage('123@newsletter', { text: 'post' });
-        await sock.sendMessage('2348000000000@s.whatsapp.net', { text: 'plain' }, { skipChannelBadge: true });
-        await sock.relayMessage('123@newsletter', { conversation: 'post' }, {});
-        assert.equal(sent[0].content.contextInfo, undefined);
-        assert.equal(sent[1].content.contextInfo, undefined);
-        assert.equal(sent[2].content.contextInfo, undefined);
-        assert.equal(relayed[0].message.contextInfo, undefined);
-});
-
-test('no badge is attached before the channel is known', async () => {
-        const { sock, sent } = fakeSock();
-        assert.deepEqual(channelInfo(), {});
-        await sock.sendMessage('2348000000000@s.whatsapp.net', { text: 'plain' });
-        assert.equal(sent[0].content.contextInfo, undefined);
+test('.setchannel can read the ID from a forwarded channel post', () => {
+	const info = { forwardedNewsletterMessageInfo: { newsletterJid: '333333@newsletter', newsletterName: 'ES' } };
+	assert.equal(channelFromReply({ quoted: { contextInfo: info } }).jid, '333333@newsletter');
+	noteForwardedPost({ key: { id: 'A' }, msg: { contextInfo: info } });
+	assert.equal(channelFromReply({ quoted: { id: 'A' } }).jid, '333333@newsletter');
+	assert.equal(channelFromReply({ quoted: { id: 'B' } }), null);
 });

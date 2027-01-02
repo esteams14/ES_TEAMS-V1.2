@@ -1,34 +1,65 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const Jimp = require('jimp');
+const { generateWAMessageContent } = require('@whiskeysockets/baileys');
 const preview = require('../lib/channelPreview');
+const { patchSendMessage } = require('../lib/channelBadge');
+const interactive = require('../lib/interactive');
 
+const IMAGE = 'https://img.test/bot.png';
+const CHANNEL = 'https://whatsapp.com/channel/abc';
+const realFetch = preview.fetchImage;
+
+test.beforeEach(async () => {
+	Object.assign(global, { botImage: IMAGE, wagc2: CHANNEL, ownername: 'ES TEAMS', channelJid: '123456@newsletter' });
+	const png = await new Jimp(800, 400, 0x336699ff).getBufferAsync(Jimp.MIME_PNG);
+	preview.fetchImage = async () => png;
+});
 test.afterEach(() => {
-        delete global.botImage;
-        delete global.wagc2;
-        delete global.channelName;
-        delete global.ownername;
-        delete process.env.CHANNEL_IMAGE_PREVIEW;
+	preview.fetchImage = realFetch;
+	for (const key of ['botImage', 'wagc2', 'ownername', 'channelJid']) delete global[key];
 });
 
-test('the bot image becomes a clickable channel preview card', () => {
-        Object.assign(global, { botImage: 'https://cdn.test/bot.jpg', wagc2: 'https://whatsapp.com/channel/abc', channelName: 'ES TEAMS TV' });
-        const info = preview.contextInfo();
-        assert.deepEqual(info.externalAdReply, {
-                title: 'ES TEAMS TV',
-                body: 'Tap to open our WhatsApp channel',
-                mediaType: 1,
-                thumbnailUrl: 'https://cdn.test/bot.jpg',
-                sourceUrl: 'https://whatsapp.com/channel/abc',
-                renderLargerThumbnail: true,
-                showAdAttribution: false,
-        });
+function fakeSock() {
+	const sent = [];
+	const sock = { sendMessage: async (jid, content) => { sent.push(content); return {}; } };
+	patchSendMessage(sock);
+	return { sock, sent };
+}
+const quoted = { quoted: { key: { id: 'q' } } };
+
+test('text and banner replies become a link preview with the channel link and badge', async () => {
+	const { sock, sent } = fakeSock();
+	await sock.sendMessage('1@s.whatsapp.net', { text: 'Invalid input.' }, quoted);
+	await sock.sendMessage('1@s.whatsapp.net', { image: { url: IMAGE }, caption: 'Menu' }, quoted);
+	for (const content of sent) {
+		assert.ok(content.text.endsWith(CHANNEL));
+		assert.equal(content.image, undefined);
+		assert.ok(content.linkPreview.jpegThumbnail.length > 0);
+		assert.equal(content.contextInfo.forwardedNewsletterMessageInfo.newsletterJid, '123456@newsletter');
+	}
+	// what Baileys actually puts on the wire
+	const wire = (await generateWAMessageContent(sent[0], {})).extendedTextMessage;
+	assert.equal(wire.matchedText, CHANNEL);
+	assert.ok(wire.jpegThumbnail.length > 0);
 });
 
-test('the preview can be turned off or skipped when there is no image URL', () => {
-        Object.assign(global, { botImage: 'https://cdn.test/bot.jpg', wagc2: 'https://whatsapp.com/channel/abc' });
-        process.env.CHANNEL_IMAGE_PREVIEW = 'off';
-        assert.equal(preview.contextInfo(), null);
-        delete process.env.CHANNEL_IMAGE_PREVIEW;
-        global.botImage = './local.jpg';
-        assert.equal(preview.contextInfo(), null);
+test('button messages keep their image header, and other media is untouched', async () => {
+	const { sock, sent } = fakeSock();
+	const buttons = interactive.linkButtonsContent({ body: 'b', image: IMAGE, buttons: [{ type: 'cta_url', text: 'Open', url: CHANNEL }] });
+	await sock.sendMessage('1@s.whatsapp.net', buttons, quoted);
+	await sock.sendMessage('1@s.whatsapp.net', { image: { url: 'https://img.test/other.png' } }, quoted);
+	await sock.sendMessage('1@s.whatsapp.net', { text: 'x', edit: {} }, quoted);
+	assert.deepEqual(sent[0].interactive.header, { image: { url: IMAGE } });
+	assert.equal(sent[0].linkPreview, undefined);
+	assert.equal(sent[1].image.url, 'https://img.test/other.png');
+	assert.equal(sent[2].linkPreview, undefined);
+});
+
+test('if the picture cannot be fetched the reply is sent normally', async () => {
+	preview.fetchImage = async () => { throw new Error('offline'); };
+	global.botImage = IMAGE + '?broken';
+	const { sock, sent } = fakeSock();
+	await sock.sendMessage('1@s.whatsapp.net', { text: 'hi' }, quoted);
+	assert.equal(sent[0].text, 'hi');
 });

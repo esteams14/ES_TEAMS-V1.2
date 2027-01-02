@@ -167,10 +167,10 @@ test('.menu <category> shows that category; unknown categories explain and show 
 test('.menu text and INTERACTIVE_MESSAGES=off give the full plain-text menu as before', async () => {
 	let sock = makeSock();
 	await run(sock, 'menu', ['text']);
-	assert.deepEqual(shown(sock).map((s) => kind(s.content)), ['text']);
-	assert.ok(shown(sock)[0].content.text.includes(sansBold('DOWNLOAD MENU')));
-	assert.ok(shown(sock)[0].content.text.includes(sansBold('GROUP MENU')));
-	assert.match(shown(sock)[0].content.text, /Commands : 135/);
+	assert.deepEqual(shown(sock).map((s) => kind(s.content)), ['image']);
+	assert.ok(shown(sock)[0].content.caption.includes(sansBold('DOWNLOAD MENU')));
+	assert.ok(shown(sock)[0].content.caption.includes(sansBold('GROUP MENU')));
+	assert.match(shown(sock)[0].content.caption, /Commands : 135/);
 	await withEnv({ INTERACTIVE_MESSAGES: 'off' }, async () => {
 		sock = makeSock();
 		await run(sock, 'menu');
@@ -232,8 +232,7 @@ test('.ping and .runtime offer quick-reply buttons that run commands', async () 
 	await run(sock, 'ping');
 	const qr = sock.sent.find((s) => s.content.replyButtons).content.replyButtons;
 	assert.deepEqual(qr.buttons.map((b) => b.id), ['.menu', '.runtime']);
-	assert.equal(qr.header, undefined, 'the bot image is a preview card, not a download');
-	assert.equal(sock.sent.find((s) => s.content.replyButtons).content.contextInfo.externalAdReply.sourceUrl, global.wagc2);
+	assert.equal(qr.header.image.url, 'https://img.test/bot.jpg');
 	const s2 = makeSock();
 	await run(s2, 'runtime');
 	assert.deepEqual(s2.sent.find((s) => s.content.replyButtons).content.replyButtons.buttons.map((b) => b.id), ['.menu', '.ping']);
@@ -253,24 +252,6 @@ test('links become tappable buttons on the media message: the command\'s own lin
 	assert.ok(sock.sent[0].options.quoted, 'still a reply to the request');
 	const real = await baileys.generateWAMessageContent({ ...sock.sent[0].content, interactive: { ...c, header: { image: PNG } } }, genOptions);
 	assert.equal(topKey(real), 'interactiveMessage');
-});
-
-test('bot image replies show a tappable channel preview instead of an image attachment', async () => {
-        const sock = makeSock();
-        await brand(sock, { image: global.botImage });
-        assert.equal(sock.sent.length, 1);
-        const c = sock.sent[0].content;
-        assert.equal(c.text, 'Song\nArtist');
-        assert.equal(c.image, undefined);
-        assert.deepEqual(c.contextInfo.externalAdReply, {
-                title: 'ES TEAMS',
-                body: 'Tap to open our WhatsApp channel',
-                mediaType: 1,
-                thumbnailUrl: global.botImage,
-                sourceUrl: global.wagc2,
-                renderLargerThumbnail: true,
-                showAdAttribution: false,
-        });
 });
 
 test('more than 3 links: three buttons, the rest stay visible as text; unusable links are text, never dropped', async () => {

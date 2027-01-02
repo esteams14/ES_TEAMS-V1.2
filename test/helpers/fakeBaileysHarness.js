@@ -130,7 +130,7 @@ async function loadBot({ env = {}, registered = false, random = 0, mexMode = 'js
 		'./settings': () => {},
 		'./lib/store': { makeInMemoryStore: () => ({ bind() {}, loadMessage: async () => null, contacts: {} }) },
 		'./lib/mongoAuthState': { SessionCorruptError: class SessionCorruptError extends Error {}, useMongoAuthState: async (...a) => { authCalls.push(a); return { state: { creds: { registered: regState.value }, keys: {} }, saveCreds: () => {}, flush: async () => { flushCount++; } }; }, clearMongoAuthState: async (...a) => { removed.push(['mongo', ...a]); } },
-		'./lib/channelBadge': { patchSendMessage: () => {}, patchRelayMessage: () => {} },
+		'./lib/channelBadge': { patchSendMessage: () => {} },
 		'./src/database': class { async read() { return { settings: {}, users: {}, groups: {} }; } async write() {} },
 		'./src/message': { GroupUpdate: async () => {}, GroupParticipantsUpdate: async () => {}, MessagesUpsert: async (...a) => { messagesUpsertCalls.push(a); }, Solving: async () => {} },
 		'./lib/exif': {},
