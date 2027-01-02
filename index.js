@@ -91,15 +91,19 @@ function resolveWaVersion() {
   console.warn("Ignoring WA_WEB_VERSION=" + raw + " (expected three numbers like 2,3000,1060042243). Using the version bundled with Baileys.");
   return void 0;
 }
-function getBrowserIdentity() {
-  // ONE identity for the whole life of a session. WhatsApp registers a linked device with the platform it paired as.
-  // Pairing as Windows/Firefox and then logging in as Android (what this bot used to do right after linking) is a
-  // contradictory identity and changes how WhatsApp treats and answers the session. The default is the identity every
-  // existing session was paired with; WA_BROWSER_PROFILE=android is opt-in and then applies to pairing AND login.
-  const profile = String(process.env.WA_BROWSER_PROFILE || "windows-firefox").toLowerCase();
+function getBrowserIdentity(registered) {
+  // WhatsApp only delivers View Once media to a linked Android device, not to a web client. Pair as a web
+  // client (Android breaks pairing codes), then reconnect as Android once the credentials are registered.
+  // WA_BROWSER_PROFILE=windows-firefox restores the old web identity for sessions that cannot switch.
+  const profile = String(process.env.WA_BROWSER_PROFILE || "android-after-pairing").toLowerCase();
+  if (profile === "windows-firefox") return Browsers.windows("Firefox");
   if (profile === "android") {
     if (typeof Browsers.android !== "function") throw new Error("WA_BROWSER_PROFILE=android requires Baileys 7.0.0-rc14 or newer.");
     return Browsers.android("13");
+  }
+  if (profile === "android-after-pairing" || profile === "android-on-linked") {
+    if (registered && typeof Browsers.android === "function") return Browsers.android("13");
+    return ["Ubuntu", "Chrome", "20.0.04"];
   }
   return Browsers.windows("Firefox");
 }
@@ -323,7 +327,7 @@ async function startXliconBot() {
   // Restore the saved ON/OFF choices before any message is handled.
   if (MONGO_AUTH_URI) await dbReady.then(() => botSettings.load(authKey));
   const messageCache = getSessionMessageStore(authKey);
-  const browser = getBrowserIdentity();
+  const browser = getBrowserIdentity(authState.creds.registered);
   pairingCode && !phoneValid && console.error(chalk.red('Invalid or missing PHONE_NUMBER ("' + phoneNumber + '"). Set the PHONE_NUMBER environment variable to YOUR WhatsApp number, digits only, with country code, no + or spaces (e.g. 2349037524605), then redeploy. Falling back to QR code login.'));
   const sock = makeWASocket({ logger: pino({ level: "silent" }), printQRInTerminal: !usePairing, browser, auth: { creds: authState.creds, keys: makeCacheableSignalKeyStore(authState.keys, pino({ level: "fatal" }).child({ level: "fatal" })) }, ...(waVersion ? { version: waVersion } : {}), markOnlineOnConnect: MARK_ONLINE, keepAliveIntervalMs: 20e3, connectTimeoutMs: 60e3, generateHighQualityLinkPreview: true, getMessage: async (_0x47ee4a) => {
     const cached = getStoredWAMessage(messageCache, _0x47ee4a, { normalizeJid: jidNormalizedUser });

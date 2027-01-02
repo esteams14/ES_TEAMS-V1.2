@@ -3,9 +3,10 @@ Destination: root of the bot repository (the one saved in Admin). Copy these fil
 No new dependencies, lockfile changes or migrations. Commit, then redeploy each server.
 
 - `.pair <number>` puts a bot on an empty server; `.pair` alone resumes one that already has a number.
-- View Once delivery: WhatsApp normally withholds it from web-type linked devices. To try the experimental Android
-  identity, set `WA_BROWSER_PROFILE=android` on the BOT SERVICE, redeploy the server, then use Re-pair on the website.
-  It applies to every server redeployed while set, and existing links keep their old identity until re-paired.
+- View Once delivery: WhatsApp normally withholds it from web-type linked devices. The bot now uses a web identity
+  for the first link and reconnects as Android after registration (`WA_BROWSER_PROFILE=android-after-pairing`, the
+  default). Existing links may need one Re-pair from the website before WhatsApp treats them as Android. Set
+  `WA_BROWSER_PROFILE=windows-firefox` to restore the old web-only identity.
 - Incognito stops this device's receipts only. The phone's own receipts cannot be suppressed by the bot.
 - Tests: `npm test` (mocked).
 

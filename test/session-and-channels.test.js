@@ -78,18 +78,27 @@ test('with a normal JSON answer the channel flow still works end to end', async 
 });
 
 // ---------------------------------------------------------------- Issue 2: identity and session lifecycle
-test('the SAME device identity is used before and after linking (no Windows -> Android switch)', async () => {
+test('pairs as a web client, then reconnects as Android so View Once media is delivered', async () => {
 	const bot = await boot({ env: { PHONE_NUMBER: PHONE } });
-	const first = bot.last.options.browser;
+	assert.equal(bot.last.options.browser[1], 'Chrome');
 	bot.setRegistered(true);
 	await bot.last.emit('connection.update', closeEvent(DisconnectReason.restartRequired));
 	await bot.advance(2 * SEC);
 	assert.equal(bot.sockets.length, 2);
+	assert.equal(bot.last.options.browser[1], 'Android');
+});
+
+test('the old web identity remains available as an opt-out', async () => {
+	const bot = await boot({ env: { PHONE_NUMBER: PHONE, WA_BROWSER_PROFILE: 'windows-firefox' } });
+	const first = bot.last.options.browser;
+	bot.setRegistered(true);
+	await bot.last.emit('connection.update', closeEvent(DisconnectReason.restartRequired));
+	await bot.advance(2 * SEC);
 	assert.deepEqual(bot.last.options.browser, first);
 	assert.equal(first[1], 'Firefox');
 });
 
-test('Android identity is opt-in and then applies to pairing AND login alike', async () => {
+test('Android identity can be forced for pairing AND login alike', async () => {
 	const bot = await boot({ env: { PHONE_NUMBER: PHONE, WA_BROWSER_PROFILE: 'android' } });
 	const first = bot.last.options.browser;
 	bot.setRegistered(true);
