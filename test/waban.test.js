@@ -4,18 +4,28 @@ const { waban, WHITELIST } = require('../lib/waban');
 
 test.afterEach(() => { delete global.db; });
 
-test('waban blocks and unblocks three times without claiming a report was sent', async () => {
+test('waban asks for confirmation, then blocks and unblocks three times without claiming a report was sent', async () => {
         global.db = { settings: { '999@s.whatsapp.net': {} } };
         global.xprefix = '.';
-        const calls = [], replies = [];
+        const calls = [], replies = [], prompts = [];
         const sock = {
                 user: { id: '999:1@s.whatsapp.net' },
                 decodeJid: () => '999@s.whatsapp.net',
                 onWhatsApp: async () => [{ exists: true, jid: '2348012345678@s.whatsapp.net' }],
                 updateBlockStatus: async (jid, action) => calls.push(action),
         };
-        const m = { args: ['2348012345678'], reply: async (text) => replies.push(text) };
-        await waban(sock, m, { plan: async () => ({ plan: 'premium' }), skipContactCheck: true, wait: 0 });
+        const interactive = {
+                replyButtonsContent: (content) => content,
+                send: async (sock, jid, content) => { prompts.push(content); },
+        };
+        const deps = { plan: async () => ({ plan: 'premium' }), skipContactCheck: true, wait: 0, interactive };
+        await waban(sock, { args: ['2348012345678'], chat: '999@s.whatsapp.net', sender: '999@s.whatsapp.net', reply: async (text) => replies.push(text) }, deps);
+        assert.deepEqual(calls, []);
+        assert.match(prompts[0].body, /block and unblock this number 3 times/);
+        assert.match(prompts[0].body, /No WhatsApp report will be sent/);
+        assert.equal(prompts[0].buttons.length, 2);
+
+        await waban(sock, { args: ['confirm'], chat: '999@s.whatsapp.net', sender: '999@s.whatsapp.net', reply: async (text) => replies.push(text) }, deps);
         assert.deepEqual(calls, ['block', 'unblock', 'block', 'unblock', 'block', 'unblock']);
         assert.match(replies[0], /blocked and unblocked 3 times/);
         assert.match(replies[0], /no way to file a real in-app report/);
