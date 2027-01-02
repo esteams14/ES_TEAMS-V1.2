@@ -332,6 +332,7 @@ async function startXliconBot() {
     return _0x1440bf?.message || void 0;
   }, msgRetryCounterCache: retryCache, defaultQueryTimeoutMs: 60e3 });
   sock.__viewOnceMessageStore = messageCache;
+  sock.__chatStore = store;
   const incognito = () => !!global.db?.settings?.[sock.user?.id && jidNormalizedUser(sock.user.id)]?.incognitochat;
   global.__esIncognito = incognito;
   const readMessages = sock.readMessages?.bind(sock);
